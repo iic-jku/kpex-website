@@ -41,7 +41,7 @@
         <mxCell id="qualified" value="Qualification report&#10;Physical matrix checks&#10;Refinement diagnostics" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#d5e8d4;strokeColor=#82b366;fontFamily=Helvetica;fontSize=18;" parent="1" vertex="1">
           <mxGeometry as="geometry" x="10" y="680" width="280" height="92" />
         </mxCell>
-        <mxCell id="fit" value="4  fit-length&#10;or fit-overlap" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontFamily=Helvetica;fontSize=18;" parent="1" vertex="1">
+        <mxCell id="fit" value="4  fit-length, fit-overlap&#10;or fit-sidewall" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontFamily=Helvetica;fontSize=18;" parent="1" vertex="1">
           <mxGeometry as="geometry" x="330" y="688" width="260" height="76" />
         </mxCell>
         <mxCell id="report" value="Fit report&#10;Coefficients + residuals&#10;Holdouts + sensitivity" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#d5e8d4;strokeColor=#82b366;fontFamily=Helvetica;fontSize=18;" parent="1" vertex="1">

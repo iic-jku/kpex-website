@@ -20,7 +20,7 @@ Calibration compares a compact capacitance model with a set of deliberately simp
 
 ## Following the Calibration Flow {#sec-calibration-flow}
 
-@fig-calibration-flow follows the data from a pattern specification to a candidate fit. Every command starts with `kpex calibrate`. The six subcommands shown are implemented. Reviewing and applying coefficients to a technology remains a separate step; there is no command that automatically installs a fitted table.
+@fig-calibration-flow follows the data from a pattern specification to a candidate fit. Every command starts with `kpex calibrate`. The seven subcommands shown are implemented. Reviewing and applying coefficients to a technology remains a separate step; there is no command that automatically installs a fitted table.
 
 ![Calibration data flow.^[Color Legend: ([**commands**]{.figure-legend color="6c8ebf"}, [**user inputs**]{.figure-legend color="b8a600"}, [**saved evidence**]{.figure-legend color="82b366"}, [**review step**]{.figure-legend color="d79b00"}).] `solve` saves runs and collects their results. `collect` reconstructs a collection from saved runs without launching the solver. Fitting re-reads the study and its qualification evidence.](figures/calibration-flow.svg){#fig-calibration-flow width=95% fig-pos="H"}
 
@@ -34,6 +34,7 @@ Calibration compares a compact capacitance model with a set of deliberately simp
 | `qualify` | Study linking collections and refinement settings | `qualification.pb.json` with per-case checks |
 | `fit-length` | Study and qualification report | `fit-length.pb.json` with length coefficients, residuals and sensitivity |
 | `fit-overlap` | Study and qualification report | `fit-overlap.pb.json` with area, perimeter and constant terms |
+| `fit-sidewall` | Study, qualification report and held-out gaps | `fit-sidewall.pb.json` with the sidewall coefficient, separation offset and validation |
 
 : Commands and their data.[^calibration-manifests] {#tbl-calibration-commands tbl-colwidths="[17,35,48]"}
 
@@ -186,6 +187,59 @@ The teaching example in @fig-calibration-length-fitting is synthetic:
 - **Prediction error:** $2.500-2.493=0.007\,\mathrm{fF}$, giving a **+7 aF** held-out residual
 - **Acceptance budget:** the ±10 aF band in the lower panel is a declared acceptance limit, not a statistical confidence interval
 
+### Fitting Sidewall Coupling across Gaps {#sec-calibration-fit-sidewall}
+
+A length fit gives distributed coupling at one wire gap. The sidewall table needs a model that also describes how this coupling changes with the edge-to-edge gap $g$. `fit-sidewall` performs two fitting stages:
+
+1. At each gap, fit $C(L,g)=c(g)L+C_{\mathrm{end}}(g)$ using at least three training lengths and check at least one held-out length
+2. Use at least three training gaps to fit the coefficient $K$ and signed separation offset $o$, then check at least one entirely held-out gap
+
+The model is the same one used by `KPEX/2.5D`:
+
+$$
+c(g)=\frac{K}{\max(g+o,\;g/2)}.
+$$
+
+Here $K$ is the **full facing-edge pair coefficient**, stored in farads in the fit report and in attofarads in the technology table. The extraction engine assigns half of the pair to each directed edge visit. Gaps and offsets are in micrometers, so $c(g)$ is in farads per micrometer. The denominator bound prevents a negative offset from producing a zero or negative effective separation.
+
+For each candidate offset, the fitting procedure solves for the linear coefficient and compares squared residuals. It then searches the offset separately across the smooth intervals between clamp boundaries. This is a separable nonlinear least-squares problem.[^sidewall-variable-projection] The fit also checks whether the two parameters can be distinguished by the available data.
+
+[^sidewall-variable-projection]: Variable projection eliminates parameters that enter linearly before optimizing the remaining nonlinear parameters. See G. H. Golub and V. Pereyra, “The Differentiation of Pseudo-Inverses and Nonlinear Least Squares Problems Whose Variables Separate,” *SIAM Journal on Numerical Analysis* 10(2), 413–432 (1973), [doi:10.1137/0710036](https://doi.org/10.1137/0710036).
+
+{{< include /figures/calibration-sidewall-fitting.qmd >}}
+
+Declare one `SidewallTarget` selecting both `COEFFICIENT` and `OFFSET`. All cases must share the physical stack, conductor width, layer, measurement convention and reference solver settings. Every gap still contains patterns with `TRAINING` and `VALIDATION` **length roles**. The separate `--validation-gaps-um` argument identifies whole gaps whose measurements must not influence $K$ or $o$:
+
+```bash
+kpex calibrate fit-sidewall \
+  --study sidewall-study.pb.json \
+  --qualification sidewall-qualified/qualification.pb.json \
+  --validation-gaps-um 1.2 \
+  --residual-budget-f 1e-17 \
+  --out-dir sidewall-fit
+```
+
+In the synthetic example in @fig-calibration-sidewall-fitting:
+
+- **Lengths:** 2, 4 and 8 µm train the independent length fit at each gap; 6 µm validates that fit
+- **Training gaps:** 0.2, 0.4 and 0.8 µm determine $K$ and $o$
+- **Held-out gap:** 1.2 µm only tests the fitted gap dependence
+- **Reference parameters:** $K=30$ aF and $o=0.1$ µm, supplied by an independently specified capacitor-network test
+- **Budget:** 10 aF applies to finite-pattern residuals and to distributed-coupling errors multiplied by the longest sampled length at each gap
+
+The end intercept is measured independently at **every** gap, including the held-out gap. Its value is not predicted from the other gaps. Consequently, validation of a held-out gap checks the distributed coupling; it does not establish a model of end effects for arbitrary unseen geometry.
+
+The report preserves the source identity of every case, the gap and length roles, fitted per-gap slopes and intercepts, forward and reverse measured couplings, residuals and numerical-refinement sensitivity. Complete refinement axes repeat both fitting stages at the shared settings. An unusable but verified study produces a `REJECTED` report and exit status `1`; malformed or unverifiable inputs produce exit status `2` without a report.
+
+#### Limits of a Sidewall Fit {#sec-calibration-sidewall-limits}
+
+- Every gap must lie within the technology side halo; interactions beyond it are excluded by the analytical extractor
+- A single width and layer pair define the fit's scope; applicability at other widths has not been demonstrated
+- A fully clamped experiment cannot determine the separation offset
+- An exact $1/g$ curve is ambiguous: zero offset with coefficient $K$ and fully clamped gaps with coefficient $K/2$ produce the same observations. The command rejects this ambiguity instead of selecting arbitrary coefficients
+- Distributed coupling below the declared fit resolution, ill-conditioned parameter sensitivity, failed length fits or residuals above the budget also reject the fit
+- The command writes a report and leaves shipped technology tables unchanged. Numerical agreement with a chosen model is not independent validation against silicon
+
 ### Minimizing Squared Residuals {#sec-calibration-least-squares}
 
 For length fitting, the objective is weighted least squares:
@@ -245,6 +299,6 @@ For every fully covered refinement axis, KPEX refits at two shared recent non-re
 
 ## What Is Available and What Remains {#sec-calibration-current-scope}
 
-The implemented flow prepares four pattern families, runs FasterCap, preserves typed evidence, qualifies numerical refinement, and fits finite-length or rectangular-overlap models. It reuses saved studies after empirical coefficient updates when the physical stack remains identical. Neither fit writes a technology table.
+The implemented flow prepares four pattern families, runs FasterCap, preserves typed evidence, qualifies numerical refinement, and fits finite-length, rectangular-overlap and sidewall gap models. It reuses saved studies after empirical coefficient updates when the physical stack remains identical. The fit commands do not write technology tables.
 
 Further work is needed to fit the remaining substrate and directional-fringe parameter sets, provide additional calibration solver backends, and apply reviewed coefficients with their validity range and provenance. Reference results also need independent physical checks before they justify replacing shipped process data. The following chapter explains the qualification gates and how to interpret incomplete evidence.
