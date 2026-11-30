@@ -1,0 +1,250 @@
+::: {.content-hidden}
+Copyright (C) 2024-2026 Martin Köhler and co-authors (martin.koehler@jku.at)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+:::
+
+# Calibrating Parasitic Models {#sec-calibration}
+
+Calibration compares a compact capacitance model with a set of deliberately simple physical experiments. A field solver supplies reference measurements for those experiments. KPEX first checks whether those measurements are numerically stable, then fits model parameters and tests predictions on geometries excluded from the fit. A successful solver run alone does not establish an accurate reference, and a good fit alone does not establish the correct physical stack.
+
+## Following the Calibration Flow {#sec-calibration-flow}
+
+@fig-calibration-flow follows the data from a pattern specification to a candidate fit. Every command starts with `kpex calibrate`. The six subcommands shown are implemented. Reviewing and applying coefficients to a technology remains a separate step; there is no command that automatically installs a fitted table.
+
+![Calibration data flow.^[Color Legend: ([**commands**]{.figure-legend color="6c8ebf"}, [**user inputs**]{.figure-legend color="b8a600"}, [**saved evidence**]{.figure-legend color="82b366"}, [**review step**]{.figure-legend color="d79b00"}).] `solve` saves runs and collects their results. `collect` reconstructs a collection from saved runs without launching the solver. Fitting re-reads the study and its qualification evidence.](figures/calibration-flow.svg){#fig-calibration-flow width=95% fig-pos="H"}
+
+{{< pagebreak >}}
+
+| Subcommand | Reads | Writes |
+| :--- | :--- | :--- |
+| `prepare` | Pattern specification and nominal technology | `manifest.json`, finite geometry, resolved scenes and technology snapshot |
+| `solve` | Preparation `manifest.json` and solver controls | Run `manifest.json`, exported inputs, logs, checkpoints and `collection/collection.pb.json` |
+| `collect` | Run `manifest.json` and saved evidence | A fresh `collection.pb.json` without another solve |
+| `qualify` | Study linking collections and refinement settings | `qualification.pb.json` with per-case checks |
+| `fit-length` | Study and qualification report | `fit-length.pb.json` with length coefficients, residuals and sensitivity |
+| `fit-overlap` | Study and qualification report | `fit-overlap.pb.json` with area, perimeter and constant terms |
+
+: Commands and their data.[^calibration-manifests] {#tbl-calibration-commands tbl-colwidths="[17,35,48]"}
+
+[^calibration-manifests]: The preparation and run files are both named `manifest.json`, but use different protobuf types and live in different directories.
+
+### Declaring Patterns and Measurements {#sec-calibration-pattern-input}
+
+`PatternSetSpecification` declares an exact decimal coordinate grid, `domain_margin_um`, and a list of `patterns`. Each `PatternSpecification` supplies dimensions, conductor layers, a unique ID and a `TRAINING` or `VALIDATION` role. The role is chosen before fitting. `VALIDATION` cases are the held-out geometries used to check predictions.
+
+Four pattern families are available:
+
+- Parallel plates on two layers, for overlap studies
+- Parallel wires on one layer, for lateral coupling and length studies
+- One conductor above the substrate, for substrate capacitance
+- Directional fringe rectangles, with an edge conductor and a receiver on another layer
+
+Optional typed `targets` identify rows of the technology's substrate, overlap, sidewall or side-overlap tables. A pattern's `target_ids` references those declared IDs. The links state what the experiment is intended to constrain. They do not prove that its dimensions distinguish all requested coefficients. Dedicated substrate and directional-fringe coefficient fits are not yet available.
+
+`prepare` checks dimensions against the coordinate grid and builds finite 3D geometry using the nominal technology's complete physical stack. Layer heights and dielectric properties define the reference experiment. Existing empirical capacitance coefficients do not determine the field-solver result. The preparation manifest records exact dimensions, artifact hashes, the physical-stack fingerprint and the measurement convention.
+
+The collected result is a **Maxwell capacitance matrix**, not just one positive coupling value. In charge-row convention,
+
+$$Q_i=\sum_j C_{ij}V_j.$$
+
+Each excitation sets one conductor to 1 V and the others to 0 V. For different conductors, the positive circuit coupling is $-C_{ij}$. Grounding an explicit substrate reference removes its row and column for the retained voltage variables. This is a principal submatrix, not elimination of a floating conductor. KPEX retains the native matrix too, so a substrate reciprocity defect cannot disappear merely because the substrate was grounded. Boundary-element capacitance extraction and unit-potential excitations are described by Nabors and White [@calibration-fastcap].
+
+### Running the Commands {#sec-calibration-cli-overview}
+
+The following is a command template for a study whose inputs have already been defined. Paths are examples, not bundled ready-to-run studies. Each output directory must be new, with an existing parent.
+
+```bash
+kpex calibrate prepare --pdk sky130A \
+  --patterns patterns.pb.json --out-dir calibration-cases-sky130A
+
+kpex calibrate solve \
+  --manifest calibration-cases-sky130A/manifest.json \
+  --jobs 1 --threads-per-job 1 --solver-timeout-seconds 1800 \
+  --fastercap-mesh-refinement 0.06 \
+  --fastercap-gmres-tolerance 1e-8 \
+  --mesh-max-area-um2 0.25 --mesh-min-angle-deg 30 \
+  --out-dir reference
+
+# Optional: reconstruct the collection from saved logs
+kpex calibrate collect --manifest reference/manifest.json \
+  --out-dir recollected
+
+# After the independent refinement runs have been collected
+kpex calibrate qualify --study study.pb.json \
+  --out-dir qualification
+
+kpex calibrate fit-length --study study.pb.json \
+  --qualification qualification/qualification.pb.json \
+  --residual-budget-f 1e-17 --out-dir length-fit
+```
+
+For an overlap study, use `fit-overlap` with the same argument names and a distinct output directory. `1e-17` F is 10 aF. It is an explicit fit acceptance budget, not a promise that every field-solver measurement is accurate to 10 aF.
+
+The numerical settings above illustrate the interface. Choose and qualify settings for the actual pattern. `--jobs 1` limits concurrency and the timeout limits elapsed solve time; neither is a hard memory limit. Use a verified external container memory limit when running expensive refinements. The documented SKY130 studies used one solve at a time under a 5 GiB hard limit with swap disabled.
+
+### Preserving Typed Evidence {#sec-calibration-flow-evidence}
+
+Pattern inputs and saved manifests, collections, qualification reports and fit reports have protobuf schemas. JSON is their readable serialization. Schema parsing rejects unknown fields, while separate semantic checks enforce physical dimensions, references and supported settings.
+
+`CalibrationManifest` describes prepared cases. `CalibrationRunManifest` describes solver executions. `CalibrationCollection` retains measured matrices and their provenance.
+
+`CalibrationQualificationStudy` links collections into independent refinement series. The report has type `CalibrationQualificationReport`. The fit commands consume both the study and that report.
+
+They verify saved evidence and recompute qualification before fitting.
+
+Common schemas describe solver-independent quantities. Backend-specific controls and statistics are typed protobuf payloads. The current execution backend is FasterCap. A Palace or Elmer export is not yet a `calibrate solve` backend.
+
+## Understanding Numerical Refinement {#sec-calibration-numerical-terms}
+
+### Separating a Refinement Axis from a Plot Axis {#sec-calibration-axis}
+
+A **refinement axis** means one numerical control that changes across several runs. For example, a GMRES-tolerance series changes only the iterative-solver tolerance. Geometry, mesh and other controls stay fixed. A separate initial-mesh series changes triangle area. This separation helps attribute changes in capacitance to a particular control.
+
+A plot axis has a different role. In a length-fit plot, the horizontal axis is physical wire length and the vertical axis is capacitance. Those points are different experiments. In a refinement series, the conductor geometry is the same experiment solved at different settings.
+
+| Refinement axis | Coarse | Medium | Reference |
+| :--- | ---: | ---: | ---: |
+| Linear-solver tolerance | $10^{-4}$ | $10^{-6}$ | $10^{-8}$ |
+| Initial triangle area | 2 µm² | 0.75 µm² | 0.25 µm² |
+| Domain margin | 2 µm | 4 µm | 8 µm |
+
+: One control changes per row; all other controls stay at their reference values. The shared reference is the same physical case at the finest chosen settings. These numbers illustrate a study design, not universal recommendations. {#tbl-calibration-refinement-axes tbl-colwidths="[40,20,20,20]"}
+
+All required series end at the same **reference run**, the chosen finest combination of settings. Here, reference means the comparison point. It does not mean exact truth. KPEX checks the two most recent changes in each series. It does not extrapolate to zero mesh size or infer a rigorous bound on the remaining numerical error.
+
+### Extending the Domain Margin {#sec-calibration-domain-margin}
+
+The **domain** is the finite region described by the resolved scene. The **domain margin** adds space around its finite geometry. KPEX expands both lateral directions and extends the top upward; the ground-plane height remains fixed. Coatings can extend the geometry bounds beyond the metal footprint, so the margin is measured from those bounds, not necessarily from the outer metal edge.
+
+{{< include /figures/calibration-domain-margin.qmd >}}
+
+The box is not automatically a grounded metal enclosure. Its meaning depends on the scene and exporter. In the FasterCap path, finite ground and dielectric surfaces can move as the domain expands, while the exterior remains an open electrostatic problem. Increasing the margin tests sensitivity to that finite representation. It does not change the inter-metal dielectric thickness or the intended gap between conductors.
+
+### Distinguishing Initial Mesh and Adaptive Mesh {#sec-calibration-mesh}
+
+A mesh replaces continuous surfaces or volumes with small elements. FasterCap uses boundary panels on conductor and dielectric surfaces. `--mesh-max-area-um2` limits the initial triangle area; a smaller positive limit usually produces more input panels. `--mesh-min-angle-deg` controls initial triangle shape quality. It is not the physical angle of a conductor edge.
+
+FasterCap can then subdivide panels adaptively. `--fastercap-mesh-refinement` controls that stage in manual mode. Initial and final panel counts describe different meshes: a finer input mesh need not lead to a larger final adaptive count. KPEX therefore checks input panel counts in the initial-mesh series and refined panel counts in the optional adaptive series. Boundary-panel discretization is the basis of the FastCap family [@calibration-fastcap].
+
+{{< include /figures/calibration-mesh-panels.qmd >}}
+
+### Solving the Linear System with GMRES {#sec-calibration-gmres}
+
+Discretization gives a linear system $A\mathbf{x}=\mathbf{b}$. For a boundary-element solve, the unknowns describe surface charge; the right-hand side encodes the excitation. **GMRES**, the generalized minimal residual method, builds successive approximations in a Krylov subspace and minimizes a residual norm there [@calibration-gmres; @calibration-templates].
+
+The algebraic residual is
+
+$$\mathbf{r}=\mathbf{b}-A\mathbf{x}.$$
+
+A smaller `--fastercap-gmres-tolerance` asks the solver to satisfy its linear equations more closely. It does not improve the mesh, enlarge the domain or correct an inaccurate material parameter. A very small residual can describe a very accurate solution of a poor discretization. Preconditioning changes the linear system's numerical behavior to help iteration converge; a backend's tolerance and norm convention must be interpreted with that backend's evidence.
+
+{{< include /figures/calibration-gmres-residual.qmd >}}
+
+This **solver residual** is distinct from a **fit residual** $e_i=\widehat C_i-C_i$, measured in farads. The latter compares a compact model's prediction with a field-solver measurement. The two residuals test different parts of the workflow.
+
+### Checking Physical Consistency {#sec-calibration-matrix-methods}
+
+Electrostatic reciprocity requires $C_{ij}=C_{ji}$. Positive diagonal and nonpositive off-diagonal entries follow the Maxwell-matrix convention. The stored electrostatic energy is
+
+$$U=\tfrac12\mathbf{V}^{\mathsf T}C\mathbf{V}.$$
+
+It must not be negative for an admissible voltage vector. The relationship between the capacitance matrix and electrostatic energy is also used by Palace's electrostatic formulation [@calibration-palace]. KPEX evaluates the smallest eigenvalue of the symmetric part $(C+C^{\mathsf T})/2$, with tolerance, because this part determines the quadratic energy. It still checks the original matrix's asymmetry separately and does not replace the saved matrix with a symmetrized result.
+
+## Fitting a Capacitance Model {#sec-calibration-fitting}
+
+The fit is a small numerical model built from many measurements. Its coefficients summarize how capacitance changes with geometry. They are useful only over the physical stack and geometry range tested. Holding out some geometries checks predictive behavior rather than merely reproducing the training points [@calibration-holdout].
+
+### Separating Length and End Effects {#sec-calibration-fit-length}
+
+For a family with fixed cross section and separation, KPEX fits
+
+$$\widehat C(L)=c_\infty L+C_{\mathrm{end}}.$$
+
+The slope $c_\infty$ is distributed capacitance per unit length. The intercept $C_{\mathrm{end}}$ is a combined finite-end correction for the whole pattern, not a separate capacitor to place at each end. The slope is constrained to be nonnegative. The intercept can have either sign, while predicted capacitances must remain nonnegative at the observed geometries.
+
+At least three distinct training lengths and one distinct held-out length are required. The held-out point does not influence the coefficients. The report also identifies validation outside the training-length range, where the prediction is an extrapolation.
+
+{{< include /figures/calibration-length-fitting.qmd >}}
+
+The teaching example in @fig-calibration-length-fitting is synthetic:
+
+- **Training data:** 0.904 fF at 4 µm, 1.694 fF at 8 µm and 3.302 fF at 16 µm
+- **Fitted coefficients:** least squares gives $c_\infty=0.200\,\mathrm{fF}/\mu\mathrm{m}$ and $C_{\mathrm{end}}=0.100\,\mathrm{fF}$
+- **Held-out prediction:** at 12 µm, the fitted line predicts 2.500 fF
+- **Validation value:** the excluded 12 µm measurement is 2.493 fF
+- **Prediction error:** $2.500-2.493=0.007\,\mathrm{fF}$, giving a **+7 aF** held-out residual
+- **Acceptance budget:** the ±10 aF band in the lower panel is a declared acceptance limit, not a statistical confidence interval
+
+### Minimizing Squared Residuals {#sec-calibration-least-squares}
+
+For length fitting, the objective is weighted least squares:
+
+$$\min_{c_\infty\geq0,\,C_{\mathrm{end}}}
+\sum_{i\in\mathrm{training}}
+\left[\frac{c_\infty L_i+C_{\mathrm{end}}-C_i}{s_i}\right]^2.$$
+
+Here $s_i$ is the observation's numerical weighting scale, no smaller than the declared floor. This is the usual weighted least-squares criterion with weights $1/s_i^2$ [@calibration-wls]. In the CLI path the observations use the same floor, `--residual-budget-f`, so it reduces to equally weighted least squares. These scales are not measured random standard deviations, and KPEX does not infer confidence intervals from them.
+
+The implementation scales dimensions and matrix columns, then calls NumPy's least-squares routine. Scaling improves numerical range without changing the intended fit. If the unconstrained length slope is negative, KPEX uses the boundary solution with zero slope and a weighted-mean intercept. The acceptance check then evaluates the largest absolute residual of **both training and validation** points. Minimizing a sum of squares does not guarantee that every individual residual meets its budget [@calibration-lstsq].
+
+### Fitting Area, Perimeter and a Constant Offset {#sec-calibration-fit-overlap}
+
+For aligned rectangular plates of width $W$ and length $L$, KPEX fits
+
+$$\widehat C(W,L)=c_A\,WL+c_P\,2(W+L)+C_0.$$
+
+The predictors are area, perimeter and a constant. Their coefficients have units of F/µm², F/µm and F, respectively. The area term is the candidate overlap coefficient. The perimeter term and constant offset account for finite-pattern effects in this fit; they are not automatically entries for the technology's directional-fringe or sidewall models.
+
+The fitted constant $C_0$ is stored as `constant_offset_f` in the report. The fit does not isolate capacitance at the four corners. It is one signed intercept for the whole test rectangle and can absorb corner effects, other finite-pattern effects and model mismatch. This fit alone cannot separate those contributions.
+
+The KPEX/2.5D analytical extractor has no separate conductor-corner capacitance term. It evaluates sidewall and fringe contributions within edge neighborhoods. Polygon support improves those edge calculations; it does not extend the halo into an explicit corner region or apply this fitted constant during extraction. The calibration fit characterizes finite field-solver patterns and does not add a new extraction model.
+
+{{< include /figures/calibration-overlap-terms.qmd >}}
+
+At least four distinct training rectangles and one held-out rectangle are needed. The fit uses ordinary least squares on the training rectangles. A rank and conditioning check must pass, the fitted area coefficient must be positive, and predictions at the observed rectangles must be positive. The perimeter coefficient and constant offset can be signed.
+
+Vary both dimensions. With a fixed width $W_0$, area and perimeter satisfy $WL=W_0L$ and $2(W+L)=2W_0+2L$. All three terms then collapse to one slope and one intercept: no number of extra lengths can uniquely determine three independent coefficients. This is **lack of identifiability**, not a solver-tolerance problem.
+
+### Checking Rank and Conditioning {#sec-calibration-conditioning}
+
+The design matrix contains one row per training geometry and one column per model term. **Rank** counts how many independent parameter combinations the data can determine. **Singular values** quantify how strongly those combinations affect the predictions. KPEX checks the ratio of the largest to the smallest singular value of the normalized design matrix, its dimensionless **condition number** [@calibration-lstsq].
+
+A large condition number means small changes in reference values can produce large changes in coefficients. KPEX rejects deficient rank or a normalized condition number above $10^8$. That threshold is an implementation limit, not a universal calibration accuracy criterion. Length reports also use the Moore-Penrose pseudoinverse[^calibration-pseudoinverse] to estimate deterministic coefficient sensitivity to bounded perturbations of the training values [@calibration-pinv]. Those bounds describe the unconstrained linear fit and are not statistical confidence bounds.
+
+[^calibration-pseudoinverse]: The Moore-Penrose pseudoinverse $A^+$ generalizes the matrix inverse to rectangular or singular matrices. For $Ax=b$, $x=A^+b$ is the least-squares solution with the smallest Euclidean norm among all solutions that minimize the residual. If $A$ is square and invertible, $A^+=A^{-1}$. Penrose defines the generalized inverse and develops its least-squares interpretation [@calibration-penrose-inverse; @calibration-penrose-least-squares].
+
+### Comparing Holdout Error and Solver Sensitivity {#sec-calibration-fit-example}
+
+The saved `sky130A` `met1`–`met2` overlap experiment used six training rectangles and two held-out rectangles (@fig-calibration-overlap-patterns). Each case contains a pair of fully aligned plates, one on each layer, with the same width and length. @fig-calibration-overlap-layer-stack shows their layer arrangement. The held-out 3 × 9 µm and 5 × 6 µm cases are shown individually in @fig-calibration-rectangle-3x9 and @fig-calibration-rectangle-5x6.
+
+{{< include /figures/calibration-overlap-patterns.qmd >}}
+
+At the finer FasterCap setting, the reference fit gave an area coefficient of 149.836763 aF/µm², an edge coefficient of 19.315852 aF/µm and a constant offset of −7.616304 aF.
+
+| Held-out rectangle | Reference coupling | Fit minus reference | Largest initial-mesh change in that error | Largest domain change in that error |
+| :--- | ---: | ---: | ---: | ---: |
+| 3 × 9 µm | 4509.756 aF | −8.200 aF | 2.629 aF | 9.652 aF |
+| 5 × 6 µm | 4906.536 aF | +5.899 aF | 11.493 aF | 4.377 aF |
+
+: Recorded SKY130 overlap results. Sensitivities are maximum absolute changes relative to the reference fit among the two tested non-reference settings on that axis. They are not uncertainty intervals. {#tbl-calibration-overlap-fit-example tbl-colwidths="[18,19,18,23,22]"}
+
+Both reference holdout errors are below 10 aF. Nevertheless, the maximum training residual is **14.596 aF**, already above that budget. Initial-mesh and domain refits also change the predictions materially. This experiment therefore does not justify accepting a 10 aF fit or replacing the shipped overlap coefficient of **147.570 aF/µm²**. A coefficient update needs a defensible fit budget and independent physical validation, not just an attractive holdout number.
+
+For every fully covered refinement axis, KPEX refits at two shared recent non-reference settings. It checks training and held-out residuals again and records changes relative to the reference fit. The fit may therefore be rejected even when its reference holdouts pass. Missing optional adaptive evidence is reported explicitly, as described in @sec-calibration-fit-coverage.
+
+## What Is Available and What Remains {#sec-calibration-current-scope}
+
+The implemented flow prepares four pattern families, runs FasterCap, preserves typed evidence, qualifies numerical refinement, and fits finite-length or rectangular-overlap models. It reuses saved studies after empirical coefficient updates when the physical stack remains identical. Neither fit writes a technology table.
+
+Further work is needed to fit the remaining substrate and directional-fringe parameter sets, provide additional calibration solver backends, and apply reviewed coefficients with their validity range and provenance. Reference results also need independent physical checks before they justify replacing shipped process data. The following chapter explains the qualification gates and how to interpret incomplete evidence.

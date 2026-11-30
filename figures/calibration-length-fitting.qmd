@@ -1,0 +1,47 @@
+::: {.content-hidden}
+Copyright (C) 2024-2026 Martin Köhler and co-authors (martin.koehler@jku.at)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+:::
+
+```{python}
+#| label: fig-calibration-length-fitting
+#| echo: false
+#| fig-cap: "Synthetic teaching example. Training points determine the line; the held-out point only tests it. The lower panel makes small residuals visible without changing the capacitance axis above."
+#| fig-width: 7
+#| fig-height: 4.8
+#| fig-format: svg
+#| fig-pos: H
+
+import numpy as np
+import matplotlib.pyplot as plt
+length=np.array([4.,8.,12.,16.]); observed=np.array([.904,1.694,2.493,3.302]);training=np.array([True,True,False,True])
+design=np.column_stack([length[training],np.ones(3)])
+slope,intercept=np.linalg.lstsq(design,observed[training],rcond=None)[0]
+predicted=slope*length+intercept;residual=1000*(predicted-observed)
+assert np.allclose([slope,intercept],[.2,.1]) and np.isclose(residual[2],7)
+fig,(ax,r)=plt.subplots(2,1,figsize=(7,4.8),sharex=True,gridspec_kw={'height_ratios':[2,1]},layout='constrained')
+x=np.linspace(3,17,200);ax.plot(x,slope*x+intercept,color='#6c8ebf',label='Training fit')
+for mask,color,marker,label in [(training,'#447099','o','Training'),(~training,'#b07b00','D','Held out')]:
+ ax.scatter(length[mask],observed[mask],color=color,marker=marker,s=45,label=label,zorder=3)
+ r.scatter(length[mask],residual[mask],color=color,marker=marker,s=45,zorder=3)
+ax.set_ylabel('Capacitance [fF]');ax.legend(loc='upper left',fontsize=9);ax.grid(alpha=.17)
+r.axhspan(-10,10,color='#d5e8d4',alpha=.65);r.axhline(0,color='#777',lw=.8);r.axhline(10,color='#82b366',ls='--');r.axhline(-10,color='#82b366',ls='--')
+r.set_ylim(-13,13);r.set_xticks(length);r.set_xlabel('Length [µm]');r.set_ylabel('Fit − reference [aF]');r.grid(alpha=.17)
+r.annotate('+7 aF',xy=(12,7),xytext=(30,-12),textcoords='offset points',
+           ha='left',va='center',fontsize=9,
+           arrowprops=dict(arrowstyle='->',color='#555',shrinkA=3,shrinkB=8,
+                           connectionstyle='arc3,rad=0'))
+plt.show()
+
+```

@@ -1,0 +1,36 @@
+::: {.content-hidden}
+Copyright (C) 2024-2026 Martin Köhler and co-authors (martin.koehler@jku.at)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+:::
+
+```{python}
+#| label: fig-calibration-mesh-panels
+#| echo: false
+#| fig-cap: "Panel meshes on the same rectangular surface.^[These are explanatory meshes, not outputs from a solver.] The adaptive sketch concentrates panels near the edges."
+#| fig-width: 7
+#| fig-height: 2.5
+#| fig-format: svg
+#| fig-pos: H
+
+import matplotlib.pyplot as plt
+import numpy as np
+fig,axes=plt.subplots(1,3,figsize=(7,2.5),layout='constrained')
+for ax,grid,title in zip(axes,[np.linspace(0,1,3),np.linspace(0,1,5),np.array([0,.06,.18,.5,.82,.94,1])],['Coarse initial mesh','Finer initial mesh','Adaptive mesh (sketch)']):
+ ax.set_aspect('equal');ax.set_xlim(-.02,1.02);ax.set_ylim(-.02,1.02);ax.axis('off');ax.set_title(title,fontsize=10,pad=10)
+ for x in grid:ax.plot([x,x],[0,1],color='#6c8ebf',lw=.8);ax.plot([0,1],[x,x],color='#6c8ebf',lw=.8)
+ for a,b in zip(grid[:-1],grid[1:]):
+  for c,d in zip(grid[:-1],grid[1:]):ax.plot([a,b],[c,d],color='#6c8ebf',lw=.7)
+plt.show()
+
+```

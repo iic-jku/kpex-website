@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="990" height="940" viewBox="0 0 990 940" role="img" aria-labelledby="flow-title flow-description">
+<title id="flow-title">Calibration data flow</title>
+<desc id="flow-description">Prepare geometry, solve and collect evidence, qualify numerical stability, fit coefficients, then review. Collect can reconstruct a collection from saved runs without solving again.</desc>
+<rect width="990" height="940" fill="white"/>
+<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="10" refX="10" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#555555"/></marker></defs>
+<rect x="10" y="30" width="280" height="98" fill="#fff7cc" stroke="#b8a600" stroke-width="1.8"/>
+<rect x="330" y="46" width="260" height="66" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.8"/>
+<rect x="650" y="30" width="310" height="98" fill="#fff7cc" stroke="#b8a600" stroke-width="1.8"/>
+<rect x="10" y="180" width="280" height="92" fill="#fff7cc" stroke="#b8a600" stroke-width="1.8"/>
+<rect x="330" y="193" width="260" height="66" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.8"/>
+<rect x="650" y="180" width="310" height="92" fill="#d5e8d4" stroke="#82b366" stroke-width="1.8"/>
+<rect x="650" y="320" width="310" height="72" fill="#d5e8d4" stroke="#82b366" stroke-width="1.8"/>
+<rect x="790" y="422" width="170" height="66" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.8"/>
+<rect x="650" y="530" width="310" height="72" fill="#d5e8d4" stroke="#82b366" stroke-width="1.8"/>
+<rect x="10" y="520" width="280" height="92" fill="#fff7cc" stroke="#b8a600" stroke-width="1.8"/>
+<rect x="330" y="533" width="260" height="66" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.8"/>
+<rect x="10" y="680" width="280" height="92" fill="#d5e8d4" stroke="#82b366" stroke-width="1.8"/>
+<rect x="330" y="688" width="260" height="76" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.8"/>
+<rect x="650" y="680" width="310" height="92" fill="#d5e8d4" stroke="#82b366" stroke-width="1.8"/>
+<rect x="330" y="830" width="260" height="80" fill="#ffe6cc" stroke="#d79b00" stroke-width="1.8" stroke-dasharray="7 4"/>
+<polyline points="290,79 328,79" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<polyline points="650,79 592,79" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<polyline points="460,112 460,150 805,150 805,178" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<polyline points="650,226 592,226" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<polyline points="290,226 328,226" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<polyline points="460,259 460,295 805,295 805,318" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<polyline points="875,392 875,420" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<polyline points="710,392 710,528" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<polyline points="875,488 875,528" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<polyline points="650,566 592,566" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<polyline points="290,566 328,566" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<polyline points="460,599 460,650 150,650 150,678" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<polyline points="290,726 328,726" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<polyline points="590,726 648,726" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<polyline points="805,772 805,870 592,870" fill="none" stroke="#555555" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="150" y="61" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Pattern specification</text>
+<text x="150" y="85" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Geometry · layers · targets</text>
+<text x="150" y="109" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Training / validation roles</text>
+<text x="460" y="85" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">1  prepare</text>
+<text x="805" y="61" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Nominal technology</text>
+<text x="805" y="85" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Physical stack · materials</text>
+<text x="805" y="109" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Source provenance</text>
+<text x="150" y="208" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Solver + mesh controls</text>
+<text x="150" y="232" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Repeat for each independent</text>
+<text x="150" y="256" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">refinement setting</text>
+<text x="460" y="232" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">2  solve</text>
+<text x="805" y="208" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Preparation manifest</text>
+<text x="805" y="232" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">PEX25D geometry + scenes</text>
+<text x="805" y="256" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Technology snapshot</text>
+<text x="805" y="350" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Run manifest + logs</text>
+<text x="805" y="374" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Raw Maxwell matrices</text>
+<text x="875" y="449" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">collect</text>
+<text x="875" y="473" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">from saved runs</text>
+<text x="805" y="560" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Collection</text>
+<text x="805" y="584" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Matrices + artifact hashes</text>
+<text x="150" y="548" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Qualification study</text>
+<text x="150" y="572" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Collection IDs + hashes</text>
+<text x="150" y="596" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Axes + tolerances</text>
+<text x="460" y="572" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">3  qualify</text>
+<text x="150" y="708" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Qualification report</text>
+<text x="150" y="732" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Physical matrix checks</text>
+<text x="150" y="756" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Refinement diagnostics</text>
+<text x="460" y="720" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">4  fit-length</text>
+<text x="460" y="744" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">or fit-overlap</text>
+<text x="805" y="708" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Fit report</text>
+<text x="805" y="732" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Coefficients + residuals</text>
+<text x="805" y="756" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Holdouts + sensitivity</text>
+<text x="460" y="864" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Review + apply coefficients</text>
+<text x="460" y="888" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Separate later step</text>
+<text x="655" y="454" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="16" fill="#555555">solve also</text>
+<text x="655" y="474" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="16" fill="#555555">collects</text>
+</svg>

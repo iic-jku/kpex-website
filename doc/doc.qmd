@@ -99,6 +99,12 @@ bibliography: ../references.bib
 
 {{< include _sec_engine_fastercap.qmd >}}
 
+{{< pagebreak >}}
+
+{{< include _sec_calibration.qmd >}}
+
+{{< pagebreak >}}
+
 {{< include _sec_calibration_qualification.qmd >}}
 
 {{< pagebreak >}}

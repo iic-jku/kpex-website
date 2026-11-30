@@ -1,0 +1,45 @@
+::: {.content-hidden}
+Copyright (C) 2024-2026 Martin Köhler and co-authors (martin.koehler@jku.at)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+:::
+
+```{python}
+#| label: fig-calibration-gmres-residual
+#| echo: false
+#| fig-cap: "Illustrative three-equation system, not field-solver measurements. GMRES reduces the algebraic residual while the matrix remains fixed. This says nothing about errors in the geometry, mesh or domain used to construct that matrix."
+#| fig-width: 7
+#| fig-height: 3.2
+#| fig-format: svg
+#| fig-pos: H
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
+A=np.array([[4.,1.,0.],[2.,3.,1.],[0.,1.,2.]])
+b=np.array([1.,2.,3.]);basis=[];v=b.copy();residual=[1.]
+# Small educational GMRES example: minimize in each nested Krylov subspace.
+for k in range(3):
+ basis.append(v.copy());Q,_=np.linalg.qr(np.column_stack(basis))
+ y=np.linalg.lstsq(A@Q,b,rcond=None)[0]
+ residual.append(np.linalg.norm(b-A@Q@y)/np.linalg.norm(b));v=A@v
+fig,(ax,notes)=plt.subplots(1,2,figsize=(7,3.2),gridspec_kw={'width_ratios':[1,1]},layout='constrained')
+ax.plot(range(4),residual,'o-',color='#447099')
+ax.set_xticks(range(4));ax.set_xlabel('GMRES iteration');ax.set_ylabel(r'$\|b-Ax_k\|_2/\|b\|_2$')
+ax.set_ylim(-.04,1.07);ax.grid(alpha=.18)
+notes.set_xlim(0,1);notes.set_ylim(0,1);notes.axis('off')
+for y,fill,stroke,title,desc in [(.58,'#dae8fc','#6c8ebf','Changes each iteration','Charge estimate x; residual r'),(.10,'#fff2cc','#d6b656','Stays fixed','Geometry; mesh; domain; A and b')]:
+ notes.add_patch(Rectangle((.02,y),.96,.31,facecolor=fill,edgecolor=stroke))
+ notes.text(.5,y+.21,title,ha='center',fontsize=10,weight='bold')
+ notes.text(.5,y+.08,desc,ha='center',fontsize=9)
+plt.show()
+```
