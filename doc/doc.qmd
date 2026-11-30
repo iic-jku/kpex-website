@@ -19,7 +19,7 @@ copyright:
 citation:
   doi: "10.5281/zenodo.17822519"
   url: https://iic-jku.github.io/kpex-website
-filters: ["inline-file-filter.lua"]
+filters: ["inline-file-filter.lua", "figure-legend.lua"]
 format:
   html:
     number-sections: true
