@@ -1,0 +1,138 @@
+::: {.content-hidden}
+Copyright (C) 2024-2026 Martin Köhler and co-authors (martin.koehler@jku.at)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+:::
+
+```{python}
+#| echo: false
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
+
+
+def overlap_panel(top):
+    # Preserve the physical scale without padding every panel to the tallest case.
+    left, right, bottom = -.8, 9.5, -2.2
+    inches_per_um = .16
+    fig, ax = plt.subplots(figsize=((right-left)*inches_per_um,
+                                    (top-bottom)*inches_per_um))
+    fig.subplots_adjust(left=0, right=1, bottom=0, top=1)
+    ax.set_aspect('equal')
+    ax.set_xlim(left, right)
+    ax.set_ylim(bottom, top)
+    ax.axis('off')
+    return ax
+
+
+def overlap_rectangle(width, length, held_out=False):
+    ax = overlap_panel(length + .6)
+    fill, edge = ('#d5e8d4', '#82b366') if held_out else ('#dae8fc', '#6c8ebf')
+    ax.add_patch(Rectangle((0, 0), width, length, facecolor=fill, edgecolor=edge, linewidth=1.5))
+    ax.annotate('', xy=(width, -.7), xytext=(0, -.7),
+                arrowprops=dict(arrowstyle='<->', color='#555555', shrinkA=0, shrinkB=0))
+    ax.text(width/2, -1.15, f'{width} µm', ha='center', va='top', fontsize=10)
+    dimension_x = width + .7
+    ax.annotate('', xy=(dimension_x, length), xytext=(dimension_x, 0),
+                arrowprops=dict(arrowstyle='<->', color='#555555', shrinkA=0, shrinkB=0))
+    ax.text(dimension_x + .35, length/2, f'{length} µm', ha='left', va='center', fontsize=10)
+    plt.show()
+```
+
+::: {#fig-calibration-overlap-patterns layout="[[1,1,1],[1,1,1],[1,1,1]]" layout-valign="bottom" fig-pos="H"}
+
+```{python}
+#| label: fig-calibration-rectangle-2x4
+#| echo: false
+#| fig-cap: "Training: 2 × 4 µm"
+#| fig-format: svg
+overlap_rectangle(2, 4, held_out=False)
+```
+
+```{python}
+#| label: fig-calibration-rectangle-2x10
+#| echo: false
+#| fig-cap: "Training: 2 × 10 µm"
+#| fig-format: svg
+overlap_rectangle(2, 10, held_out=False)
+```
+
+```{python}
+#| label: fig-calibration-rectangle-4x4
+#| echo: false
+#| fig-cap: "Training: 4 × 4 µm"
+#| fig-format: svg
+overlap_rectangle(4, 4, held_out=False)
+```
+
+```{python}
+#| label: fig-calibration-rectangle-4x10
+#| echo: false
+#| fig-cap: "Training: 4 × 10 µm"
+#| fig-format: svg
+overlap_rectangle(4, 10, held_out=False)
+```
+
+```{python}
+#| label: fig-calibration-rectangle-6x8
+#| echo: false
+#| fig-cap: "Training: 6 × 8 µm"
+#| fig-format: svg
+overlap_rectangle(6, 8, held_out=False)
+```
+
+```{python}
+#| label: fig-calibration-rectangle-6x12
+#| echo: false
+#| fig-cap: "Training: 6 × 12 µm"
+#| fig-format: svg
+overlap_rectangle(6, 12, held_out=False)
+```
+
+```{python}
+#| label: fig-calibration-rectangle-3x9
+#| echo: false
+#| fig-cap: "Held out: 3 × 9 µm"
+#| fig-format: svg
+overlap_rectangle(3, 9, held_out=True)
+```
+
+```{python}
+#| label: fig-calibration-rectangle-5x6
+#| echo: false
+#| fig-cap: "Held out: 5 × 6 µm"
+#| fig-format: svg
+overlap_rectangle(5, 6, held_out=True)
+```
+
+```{python}
+#| label: fig-calibration-overlap-layer-stack
+#| echo: false
+#| fig-cap: "Two aligned plates: side view"
+#| fig-format: svg
+ax = overlap_panel(10.0)
+ax.add_patch(Rectangle((0, .45), 6, 4.25, facecolor='#f2f2f2', edgecolor='none'))
+for y in (0.0, 4.7):
+    ax.add_patch(Rectangle((0, y), 6, .45, facecolor='#dae8fc',
+                           edgecolor='#6c8ebf', linewidth=1.5))
+ax.text(3, 5.65, 'met2', ha='center', va='center', fontsize=10, family='monospace')
+ax.text(3, -1.15, 'met1', ha='center', va='top', fontsize=10, family='monospace')
+ax.text(3, 2.6, 'Dielectric\nstack', ha='center', va='center', fontsize=10, color='#555555')
+ax.text(3, 9.3, 'Top view', ha='center', va='center', fontsize=10)
+ax.annotate('', xy=(3, 6.45), xytext=(3, 8.55),
+            arrowprops=dict(arrowstyle='->', color='#555555', shrinkA=0, shrinkB=0))
+plt.show()
+```
+
+SKY130 overlap calibration with equally sized, fully aligned `met1` and `met2` plates. Each top view (a–h) shows the shared footprint of one plate pair; (i) shows their layer arrangement in side view.^[The top views use a common physical scale, with width horizontal and length vertical. The side view is schematic, with the dielectric stack abbreviated; substrate and surrounding domain are omitted.]
+
+:::

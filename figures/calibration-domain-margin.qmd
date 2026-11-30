@@ -1,0 +1,40 @@
+::: {.content-hidden}
+Copyright (C) 2024-2026 Martin Köhler and co-authors (martin.koehler@jku.at)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+:::
+
+```{python}
+#| label: fig-calibration-domain-margin
+#| echo: false
+#| fig-cap: "Schematic cross section: the margin expands the finite domain laterally and upward. Metal dimensions and ground height stay fixed. Dashed outlines denote domains, not metal walls."
+#| fig-width: 7
+#| fig-height: 3.4
+#| fig-format: svg
+#| fig-pos: H
+
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
+fig,ax=plt.subplots(figsize=(7,3.4),layout='constrained')
+ax.set_aspect('equal');ax.set_xlim(-4.4,4.4);ax.set_ylim(-.6,4.6);ax.axis('off')
+for x,y,w,h,c,l in [(-4,0,8,4,'#82b366','Larger margin'),(-2.8,0,5.6,2.8,'#6c8ebf','Smaller margin')]:
+ ax.add_patch(Rectangle((x,y),w,h,fill=False,edgecolor=c,linestyle='--',lw=1.6));ax.text(x+.15,y+h+.15,l,color=c,fontsize=10,va='bottom')
+ax.add_patch(Rectangle((-1.3,1.35),2.6,.3,facecolor='#ffe6cc',edgecolor='#d79b00'))
+ax.text(0,1.5,'Metal geometry',ha='center',va='center',fontsize=10)
+ax.plot([-4,4],[0,0],color='#333',lw=2);ax.text(0,-.35,'Ground plane: fixed height',ha='center',fontsize=10)
+ax.annotate('',xy=(4,1),xytext=(1.3,1),arrowprops=dict(arrowstyle='<->',color='#333'))
+ax.text(3.42,.65,'Margin',ha='center',fontsize=10)
+ax.text(0,2.2,'Dielectric + surrounding space',ha='center',fontsize=10)
+plt.show()
+
+```

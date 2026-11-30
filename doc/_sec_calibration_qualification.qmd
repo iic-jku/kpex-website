@@ -22,11 +22,12 @@ A single field solve yields a capacitance matrix for one mesh, one numerical tol
 | :--- | :--- | :--- |
 | Iterative solver | Decrease `--fastercap-gmres-tolerance` | Exported solver inputs and all other controls |
 | Initial mesh | Decrease `--mesh-max-area-um2` | Physical scene and FasterCap refinement settings |
+| Adaptive mesh (optional) | Decrease `--fastercap-mesh-refinement` | Exported solver inputs and all other controls |
 | Domain | Increase the preparation's `domain_margin_um` | Stack, conductors, ground height and solver settings |
 
-: Three independent series around a common reference. Each needs at least three distinct runs. The mesh series also needs increasing observed refined panel counts. {#tbl-calibration-qualification-axes tbl-colwidths="[22,36,42]"}
+: Three required series and an optional adaptive-mesh series around a common reference. Each needs at least three distinct runs. The initial-mesh series needs increasing input panel counts. The optional adaptive-mesh series checks the final refined panel counts separately. {#tbl-calibration-qualification-axes tbl-colwidths="[22,36,42]"}
 
-Use manual FasterCap mode throughout. Automatic refinement couples solver and mesh effects, which prevents the series from isolating either effect.
+These controls describe the currently implemented FasterCap backend. Use manual FasterCap mode throughout. Automatic refinement couples solver and mesh effects, which prevents the series from isolating either effect.
 
 ## Studying One Plate Pattern {#sec-calibration-qualification-example}
 
@@ -48,11 +49,40 @@ For the two extra runs in each series, change only the value shown here. Use dir
 
 : Settings for the plate study. Each run writes a raw collection of full-precision FasterCap evidence. {#tbl-calibration-qualification-example tbl-colwidths="[26,27,27,20]"}
 
-Write a `CalibrationQualificationStudy` in protobuf JSON. The `collections` list binds an ID to a path relative to the study file and the SHA-256 of that collection file. In `cases`, set `case_id` to the prepared pattern ID and `reference_collection_id` to `reference`. Each refinement specifies an `axis` (`GMRES_TOLERANCE`, `INITIAL_MESH_MAX_AREA` or `DOMAIN_MARGIN`) and the three `collection_ids` in coarse-to-fine order. The final ID in each list is `reference`.
+Write a `CalibrationQualificationStudy` with `schema_version: 1` in protobuf JSON. The `collections` list binds an ID to a path relative to the study file and the SHA-256 of that collection file. In `cases`, set `case_id` to the prepared pattern ID and `reference_collection_id` to `reference`. Each refinement specifies an `axis` (`LINEAR_SOLVER_TOLERANCE`, `INITIAL_MESH_MAX_AREA`, `DOMAIN_MARGIN` or the optional `ADAPTIVE_MESH_REFINEMENT`) and the three `collection_ids` in coarse-to-fine order. The final ID in each list is `reference`.
 
 ```bash
 kpex calibrate qualify --study study.pb.json --out-dir qualification
 ```
+
+For the optional adaptive-mesh series, add two runs at `--fastercap-mesh-refinement 0.18` and `0.12`, ending at the same `0.06` reference. Keep the initial mesh and GMRES tolerance fixed. A finer initial mesh can result in fewer final adaptive panels, so the two mesh studies deliberately inspect different counts.
+
+## Shared Evidence and Solver Controls {#sec-calibration-solver-data}
+
+The study names what is varied. The backend defines the actual numerical control, its units, its coarse-to-fine ordering and the evidence that refinement occurred. For FasterCap, `LINEAR_SOLVER_TOLERANCE` selects the manual GMRES tolerance, while `ADAPTIVE_MESH_REFINEMENT` selects the `-m` control. These numerical values must not be compared directly with another solver's settings.
+
+Run manifests, collected matrices and qualification reports use common protobuf schemas. Solver controls and native statistics are separate protobuf messages, carried in `solver_controls` and `solver_statistics`. The protobuf JSON encoding includes an `@type` identifying the payload schema. The following is the controls fragment of a manual FasterCap run:
+
+```json
+"solver_controls": {
+  "@type": "type.googleapis.com/kpex.fastercap.CalibrationControls",
+  "mesh_refinement": 0.06,
+  "gmres_tolerance": 1e-8,
+  "interaction_ratio": 0.5,
+  "mesh_max_area_um2": 0.25,
+  "mesh_min_angle_deg": 30.0
+}
+```
+
+The payload is parsed against its protobuf schema and checked against the selected solver. An unknown type, unknown option or invalid value is an error. Panel counts retain their meaning as boundary panels in the FasterCap statistics. Missing counts stay absent, including when a saved run lacks the relevant statistics block. A count of zero remains distinguishable from a missing count.
+
+The common qualification code checks physical consistency and entry-wise capacitance changes. The backend checks how its numerical settings and mesh evidence establish an independent refinement series. The current `calibrate solve` command still supports FasterCap only. The shared schemas do not add a Palace or Elmer calibration runner.
+
+## Reusing Solver Evidence {#sec-calibration-saved-studies}
+
+Qualification and fitting read the collected solver evidence without launching another field solve. Each read verifies the artifact hashes, raw matrices and typed solver payloads. Fitting recomputes qualification before accepting its results, so edited evidence or an inconsistent qualification report is rejected.
+
+All calibration artifacts use one current protobuf schema per message. The initial schema version is `1`; there are no format migrations or alternative versioned schemas.
 
 ## Reading the Qualification Report {#sec-calibration-qualification-report}
 
@@ -70,7 +100,7 @@ The study declares an absolute floor $a$ in farads and a relative tolerance $r$.
 
 The GMRES series barely changes the matrix. Yet the native matrix at the reference has a maximum reciprocity defect of 149.45 aF, and one coarse-to-medium domain change exceeds its 9.43 aF entry budget. The case is `REJECTED`. A small GMRES change alone gives no evidence that the finite-domain or mesh error is small.
 
-`STABILIZED` means the physical checks and all three series met the declared budget. `INCOMPLETE` means evidence is missing, controls changed together, or the observed changes exceed the budget. `REJECTED` marks failed solver evidence or matrix diagnostics. The command writes `qualification.pb.json` for all three outcomes and exits with a diagnostic error if any case did not stabilize. The report describes numerical behavior of this solver and physical stack. Qualification against measured silicon needs separate evidence.
+`STABILIZED` means the physical checks, all three required series and every supplied optional series met the declared budget. `INCOMPLETE` means evidence is missing, controls changed together, or the observed changes exceed the budget. `REJECTED` marks failed solver evidence or matrix diagnostics. The command writes `qualification.pb.json` for all three outcomes and exits with a diagnostic error if any case did not stabilize. The report describes numerical behavior of this solver and physical stack. Qualification against measured silicon needs separate evidence.
 
 ## Choosing a Reference {#sec-calibration-reference}
 
@@ -89,3 +119,41 @@ Opening the sides gives the field room to spread around the plate perimeter. Tha
 For a realistic stack, compare independent solution methods with matched material properties, terminal voltages and outer-boundary conditions. Check mesh and domain convergence in each solver. On the coated plate example, Palace and Elmer agreed on the `A` ↔ `B` coupling on the same linear tetrahedral mesh. Refining the mesh at the same domain size moved both results from about 640 aF to 512 aF. Higher-order Palace elements changed the last two results from about 487 aF to 482 aF. The comparison shows why agreement on a single mesh gives less evidence than agreement after independent refinement.
 
 Palace's standard capacitance matrix is symmetric by its energy construction. The independently integrated surface charges showed a maximum reciprocity discrepancy of 397 aF on the coarse linear mesh and 84 aF on the refined quadratic mesh. Elmer's capacitance output also enforces symmetry. Compare mesh convergence, boundary sensitivity and a known reference value in addition to the matrix's symmetry. [Palace electrostatics](https://awslabs.github.io/palace/stable/reference/#electrostatic-simulations) · [Elmer electrostatics implementation](https://github.com/ElmerCSC/elmerfem/blob/devel/fem/src/modules/StatElecSolve.F90)
+
+## Extending Fits After Coefficient Updates {#sec-calibration-coefficient-updates}
+
+A field solve depends on the physical stack and geometry. Updating an empirical capacitance coefficient does not change that experiment. Cases prepared before and after such an update can therefore contribute to the same `fit-length` series or `fit-overlap` report when their `physical_stack_sha256` matches.
+
+For example, three training lengths can come from one technology revision and the held-out length from a later coefficient revision. Qualification still checks each case's saved inputs and numerical evidence. The fit then uses their common physical-stack fingerprint, while `case_technologies` retains each case's full source record, including `resolved_technology_sha256` and any catalog selection. A rejected length series also retains these records even when it has no fitted samples.
+
+The other comparisons still apply:
+
+- Pattern family, conductor layers, measurement convention and target declarations must match
+- Length-series width, gap and coordinate grid must match
+- Overlap cases must share the coordinate grid and the declared overlap target
+- Solver identity, reference numerical controls and domain margin must match
+
+A changed dielectric constant or layer thickness gives a different physical-stack fingerprint. Length fitting separates those cases into different series. Overlap fitting rejects them as incompatible inputs to a single fit. Matching fingerprints do not establish that different coordinate grids or target declarations are interchangeable.
+
+Neither fit command changes the technology tables. The fit report records candidate coefficients and residuals; numerical qualification and the declared fit budget remain separate requirements.
+
+
+## Fitting with Partial Optional Evidence {#sec-calibration-fit-coverage}
+
+The adaptive-mesh series is optional for both `fit-length` and `fit-overlap`. A fit can therefore use cases with different amounts of optional evidence. For example, if only three of four wire lengths have an adaptive sweep, the reference fit and all required sensitivity checks still run. The report records that adaptive sensitivity was not evaluated across the full series.
+
+Each refinement-sensitivity entry has a typed `coverage` value and a `missing_case_ids` list:
+
+| Coverage | Evidence in the cases used by the fit | Fit sensitivity |
+| :--- | :--- | :--- |
+| `NOT_PROVIDED` | No case supplies the axis | Not evaluated |
+| `PARTIAL` | Some cases supply the axis | Not evaluated; missing case IDs are listed |
+| `COMPLETE` | Every case supplies the axis | Refit at the shared recent settings |
+
+: Coverage describes the presence of evidence, not whether its numerical checks passed. Length fitting reports coverage separately for each length series. {#tbl-calibration-fit-coverage tbl-colwidths="[24,39,37]"}
+
+The CLI also reports optional coverage gaps. They do not by themselves reject a fit. Add the missing sweeps and run `qualify` and the fit command again to obtain the additional sensitivity result.
+
+Optional does not mean unchecked. Every supplied adaptive series must pass qualification, even when other cases lack that series. A failed matrix check or an insufficiently refined supplied series still prevents acceptance. Missing required solver, initial-mesh or domain evidence also remains blocking.
+
+With complete coverage, the cases must share at least two recent non-reference settings. The fit repeats at those settings, and every refit's training and held-out residuals must meet `--residual-budget-f`. A reference fit that meets the budget can therefore still be rejected by a refit. Neither incomplete coverage nor a small reference residual establishes that sensitivity to the missing optional axis is small.
