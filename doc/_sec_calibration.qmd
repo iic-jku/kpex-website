@@ -20,7 +20,7 @@ Calibration compares a compact capacitance model with a set of deliberately simp
 
 ## Following the Calibration Flow {#sec-calibration-flow}
 
-@fig-calibration-flow follows the data from a pattern specification to a candidate fit. Every command starts with `kpex calibrate`. The seven subcommands shown are implemented. Reviewing and applying coefficients to a technology remains a separate step; there is no command that automatically installs a fitted table.
+@fig-calibration-flow follows the data from a pattern specification to a candidate fit. Every command starts with `kpex calibrate`. The eight subcommands shown are implemented. Reviewing and applying coefficients to a technology remains a separate step; there is no command that automatically installs a fitted table.
 
 ![Calibration data flow.^[Color Legend: ([**commands**]{.figure-legend color="6c8ebf"}, [**user inputs**]{.figure-legend color="b8a600"}, [**saved evidence**]{.figure-legend color="82b366"}, [**review step**]{.figure-legend color="d79b00"}).] `solve` saves runs and collects their results. `collect` reconstructs a collection from saved runs without launching the solver. Fitting re-reads the study and its qualification evidence.](figures/calibration-flow.svg){#fig-calibration-flow width=95% fig-pos="H"}
 
@@ -35,6 +35,7 @@ Calibration compares a compact capacitance model with a set of deliberately simp
 | `fit-length` | Study and qualification report | `fit-length.pb.json` with length coefficients, residuals and sensitivity |
 | `fit-overlap` | Study and qualification report | `fit-overlap.pb.json` with area, perimeter and constant terms |
 | `fit-sidewall` | Study, qualification report and held-out gaps | `fit-sidewall.pb.json` with the sidewall coefficient, separation offset and validation |
+| `fit-fringe` | Study, qualification report and held-out lateral offsets | `fit-fringe.pb.json` with both ordered fringe coefficients and validation |
 
 : Commands and their data.[^calibration-manifests] {#tbl-calibration-commands tbl-colwidths="[17,35,48]"}
 
@@ -51,7 +52,7 @@ Four pattern families are available:
 - One conductor above the substrate, for substrate capacitance
 - Directional fringe rectangles, with an edge conductor and a receiver on another layer
 
-Optional typed `targets` identify rows of the technology's substrate, overlap, sidewall or side-overlap tables. A pattern's `target_ids` references those declared IDs. The links state what the experiment is intended to constrain. They do not prove that its dimensions distinguish all requested coefficients. Dedicated substrate and directional-fringe coefficient fits are not yet available.
+Optional typed `targets` identify rows of the technology's substrate, overlap, sidewall or side-overlap tables. A pattern's `target_ids` references those declared IDs. The links state what the experiment is intended to constrain. They do not prove that its dimensions distinguish all requested coefficients. `fit-fringe` jointly fits both ordered side-overlap rows. A dedicated substrate coefficient fit is not yet available.
 
 `prepare` checks dimensions against the coordinate grid and builds finite 3D geometry using the nominal technology's complete physical stack. Layer heights and dielectric properties define the reference experiment. Existing empirical capacitance coefficients do not determine the field-solver result. The preparation manifest records exact dimensions, artifact hashes, the physical-stack fingerprint and the measurement convention.
 
@@ -244,6 +245,83 @@ The report preserves the source identity of every case, the gap and length roles
 - Distributed coupling below the declared fit resolution, ill-conditioned parameter sensitivity, failed length fits or residuals above the budget also reject the fit
 - The command writes a report and leaves shipped technology tables unchanged. Numerical agreement with a chosen model is not independent validation against silicon
 
+### Fitting Directional Fringe Coupling {#sec-calibration-fit-fringe}
+
+A directional-fringe pattern has two rectangles on different metal layers. Conductor `A` has width $w_A$; conductor `B` has width $w_B$. Both share the same length $L$ and aligned ends. The lateral offset $d$ is measured from the right edge of `A` to the left edge of `B`:
+
+- $d>0$ leaves a gap in top view
+- $d=0$ places the two edges above one another
+- $d<0$ permits overlap in top view; the conductors remain on distinct vertical profiles
+
+The measured `A` ↔ `B` capacitance can contain **both layer-edge contributions**:
+
+- An edge of `A` facing the surface of `B`
+- An edge of `B` facing the surface of `A`
+
+The table key is ordered as **edge layer, receiving layer**. For example, a `met1` edge facing the `met2` surface selects a different row from a `met2` edge facing the `met1` surface. Both rows contribute to one mutual capacitance. They are not the two reciprocal entries of the Maxwell matrix. Measuring both matrix entries checks reciprocity but does not separate the two table coefficients.
+
+At each cross section $g=(w_A,w_B,d)$, `fit-fringe` first fits a length series:
+
+$$
+C(L,g)=c(g)L+C_{\mathrm{end}}(g).
+$$
+
+It then uses the KPEX/2.5D fringe integration to fit the distributed part:
+
+$$
+c(g)=c_{\mathrm{overlap}}w_{\mathrm{overlap}}(g)
+     +k_{A\rightarrow B} f_{A\rightarrow B}(g)
+     +k_{B\rightarrow A} f_{B\rightarrow A}(g).
+$$
+
+Here $w_{\mathrm{overlap}}$ is the intersection width, $c_{\mathrm{overlap}}$ is the **fixed** overlap coefficient in F/µm², and each $k$ is an ordered fringe coefficient in F/µm. The dimensionless $f$ values are sums of the extractor's outward edge-integration fractions. Their receiver-width dependence uses the same arctangent expression and halo normalization as extraction. The fixed overlap coefficient also determines the arctangent's distance scale; changing it changes the fringe model even for non-overlapping rectangles.
+
+The second stage is a two-column weighted least-squares fit, using the method described in @sec-calibration-least-squares. Each training cross section is weighted by its longest training length, expressing a slope discrepancy as a capacitance discrepancy. Column normalization makes the conditioning check independent of the two columns' magnitudes. A rank-deficient or ill-conditioned design is rejected. Equal widths at symmetric offsets can constrain only a combination of the two coefficients; asymmetric widths and offsets are needed to distinguish them.
+
+#### Choosing Training and Validation Patterns {#sec-calibration-fringe-patterns}
+
+Every pattern references three typed targets: both ordered `SideOverlapTarget` rows and the matching `OverlapTarget`. The fitter reads the fixed overlap value from the verified technology snapshot. All cases share the layer bindings, physical stack, overlap value, halo, scaling mode and reference solver settings. Existing fringe values are not fitting inputs.
+
+The following synthetic capacitor-network example is used by the tests. It exercises asymmetric widths and a partially overlapping training pattern:
+
+| Role in coefficient fitting | $w_A$ [µm] | $w_B$ [µm] | $d$ [µm] |
+| :--- | ---: | ---: | ---: |
+| Training | 1 | 2 | 0.2 |
+| Training | 3 | 1 | 0.5 |
+| Training | 2 | 1 | −0.5 |
+| Held out | 1.5 | 2.5 | 0.8 |
+
+: Asymmetric cross sections in the synthetic fringe test. {#tbl-calibration-fringe-sections tbl-colwidths="[43,19,19,19]"}
+
+- **Lengths:** 2, 4 and 8 µm train the independent length fit at every cross section; 6 µm validates that fit
+- **Reference coefficients:** 40 and 70 aF/µm for the two ordered fringe rows, with a fixed overlap coefficient of 3 aF/µm²
+- **Whole-offset validation:** the 0.8 µm offset is excluded from fitting either fringe coefficient, at every width
+- **Budget:** 10 aF limits finite-pattern residuals and slope errors multiplied by the longest sampled length, in the reference fit and numerical-refinement refits
+
+```bash
+kpex calibrate fit-fringe \
+  --study fringe-study.pb.json \
+  --qualification fringe-qualified/qualification.pb.json \
+  --validation-offsets-um 0.8 \
+  --residual-budget-f 1e-17 \
+  --out-dir fringe-fit
+```
+
+`--validation-offsets-um` accepts one or more exact decimal offsets, including zero and negative values. Pattern `TRAINING` and `VALIDATION` roles still select **lengths**. At least three training cross sections and one held-out offset are required, each with at least three training lengths and one held-out length.
+
+As for sidewall fitting, $C_{\mathrm{end}}$ is measured independently at every cross section, including held-out offsets. It is not predicted from the training cross sections. The independent validation therefore tests the distributed fringe model, not end effects at arbitrary unseen geometry.
+
+#### Reading and Limiting a Fringe Fit {#sec-calibration-fringe-limits}
+
+The protobuf report records both ordered targets, the fixed overlap row and value, exact cross sections, length and cross-section roles, measured slopes and intercepts, predictions, residuals and numerical-refinement sensitivity. Forward and reverse Maxwell entries remain separate. Their names describe measurement direction, not the ownership of a fringe contribution.
+
+- Receiver strips must lie strictly inside the technology side halo. Halo-truncated geometries are rejected because the extractor's integer-grid search padding affects their clipped extent
+- The model uses the continuous fringe integral before the extractor's small-contribution cutoff of 0.1 aF per piece
+- Negative coefficients, unresolved directional contributions, indistinguishable columns, failed length fits or errors above the declared budget reject the fit
+- The fit is conditional on the fixed overlap row. Solver-refinement sensitivity does not measure uncertainty in that row or in the physical stack
+- A `REJECTED` report is retained with exit status `1` when verified evidence does not support a fit. Malformed or unverifiable inputs give exit status `2` without a report
+- This command does not install coefficients or establish a qualified PDK table. Physical reference studies and reviewed application remain separate steps
+
 ### Minimizing Squared Residuals {#sec-calibration-least-squares}
 
 For length fitting, the objective is weighted least squares:
@@ -303,6 +381,6 @@ For every fully covered refinement axis, KPEX refits at two shared recent non-re
 
 ## What Is Available and What Remains {#sec-calibration-current-scope}
 
-The implemented flow prepares four pattern families, runs FasterCap, preserves typed evidence, qualifies numerical refinement, and fits finite-length, rectangular-overlap and sidewall gap models. It reuses saved studies after empirical coefficient updates when the physical stack remains identical. The fit commands do not write technology tables.
+The implemented flow prepares four pattern families, runs FasterCap, preserves typed evidence, qualifies numerical refinement, and fits finite-length, rectangular-overlap, sidewall gap and directional-fringe models. It reuses saved studies after empirical coefficient updates when the physical stack remains identical. The fit commands do not write technology tables.
 
-Further work is needed to fit the remaining substrate and directional-fringe parameter sets, provide additional calibration solver backends, and apply reviewed coefficients with their validity range and provenance. Reference results also need independent physical checks before they justify replacing shipped process data. The following chapter explains the qualification gates and how to interpret incomplete evidence.
+Further work is needed to fit the remaining substrate parameter set, provide additional calibration solver backends, and apply reviewed coefficients with their validity range and provenance. Reference results also need independent physical checks before they justify replacing shipped process data. The following chapter explains the qualification gates and how to interpret incomplete evidence.
