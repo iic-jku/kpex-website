@@ -57,6 +57,52 @@ kpex calibrate qualify --study study.pb.json --out-dir qualification
 
 For the optional adaptive-mesh series, add two runs at `--fastercap-mesh-refinement 0.18` and `0.12`, ending at the same `0.06` reference. Keep the initial mesh and GMRES tolerance fixed. A finer initial mesh can result in fewer final adaptive panels, so the two mesh studies deliberately inspect different counts.
 
+## Qualifying Explicit Substrate Coupling {#sec-calibration-substrate-qualification}
+
+For a conductor `A` above an explicit substrate `S`, the pair coupling is $-C_{AS}$. The retained diagonal $C_{AA}$ includes coupling to every other conductor and to the exterior reference. Grounding `S` leaves that diagonal unchanged. Consequently, a stable diagonal does not establish that the substrate contribution has stabilized.
+
+Consider the following passive capacitor network:
+
+| Circuit contribution | First setting | Reference setting |
+| :--- | ---: | ---: |
+| `A` ↔ `substrate` | 3.006 fF | 3.000 fF |
+| `A` ↔ exterior reference | 3.994 fF | 4.000 fF |
+| Retained diagonal $C_{AA}$ | 7.000 fF | 7.000 fF |
+
+: An illustrative cancellation: the substrate coupling changes by 6 aF while the retained diagonal stays fixed. These are circuit values used to explain the measurement, not a physical-stack calibration result. {#tbl-calibration-substrate-measurement tbl-colwidths="[50,25,25]"}
+
+In `CalibrationQualificationStudy`, add `coupling_pairs` to the requested case. The following fragment selects a ground-plane profile named `substrate`:
+
+```json
+"coupling_pairs": [
+  {
+    "first_conductor_id": "A",
+    "second_conductor_id": "substrate"
+  }
+]
+```
+
+Use the exact conductor IDs from the preparation. The substrate ID is the ground-plane profile name, not the SPICE node `0`. Each pair must contain two distinct known conductors. Repeated pairs, including the same pair in reverse order, are rejected.
+
+Keep the same independent solver, mesh and domain series and run:
+
+```bash
+kpex calibrate qualify --study study.pb.json \
+  --out-dir qualification
+```
+
+The selected pair adds checks to the grounded-matrix checks:
+
+- Both native entries $C_{AS}$ and $C_{SA}$ must stabilize within their own budgets across the two most recent changes of every refinement series
+- Forward and reverse values remain separate, with no averaging or symmetry correction
+- Physical consistency checks still cover the complete native and grounded matrices
+- `reference_native_matrix` preserves the full reference evidence and its row convention, while refinement changes are recorded as signed Maxwell entries in charge-row convention
+- `unresolved_entries` includes either selected direction whose absolute value is at or below the declared floor
+
+Only the requested native pairs and the grounded matrix entries undergo refinement checks. Saving the full native matrix does not assert stabilization of its other entries. A numerically stable value below the absolute floor remains unresolved and is unsuitable for a coefficient fit that needs to distinguish it from zero.
+
+Saved collections already contain the native matrix. They can be qualified with a new pair selection without repeating the field solves. Studies without `coupling_pairs` retain the grounded-matrix refinement checks. Explicit substrate qualification supplies measurement evidence for a later substrate area/perimeter fit; it does not fit or update those table entries itself.
+
 ## Shared Evidence and Solver Controls {#sec-calibration-solver-data}
 
 The study names what is varied. The backend defines the actual numerical control, its units, its coarse-to-fine ordering and the evidence that refinement occurred. For FasterCap, `LINEAR_SOLVER_TOLERANCE` selects the manual GMRES tolerance, while `ADAPTIVE_MESH_REFINEMENT` selects the `-m` control. These numerical values must not be compared directly with another solver's settings.
@@ -88,7 +134,7 @@ All calibration artifacts use one current protobuf schema per message. The initi
 
 The report checks reciprocity ($C_{ij}=C_{ji}$), Maxwell matrix signs, nonnegative charge-row sums and nonnegative electrostatic energy within the declared tolerances. It retains separate diagnostics for the native matrix and the grounded principal submatrix. It records but does not correct asymmetry. In charge-row convention, $Q_i=\sum_j C_{ij}V_j$, so a capacitance to the exterior reference can make the row sum positive.
 
-The study declares an absolute floor $a$ in farads and a relative tolerance $r$. For each entry, the budget is $\max(a,r|C_{ij}^{\mathrm{ref}}|)$. Both of the two most recent changes must meet that budget in every entry. A reference entry at or below the absolute floor is marked unresolved.
+The study declares an absolute floor $a$ in farads and a relative tolerance $r$. For each entry, the budget is $\max(a,r|C_{ij}^{\mathrm{ref}}|)$. Both of the two most recent changes must meet that budget in every tracked entry: all grounded-matrix entries and both directions of any explicitly selected native pairs. A reference entry at or below the absolute floor is marked unresolved.
 
 | Varied control | Largest change, coarse to medium | Largest change, medium to reference |
 | :--- | ---: | ---: |
