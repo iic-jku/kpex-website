@@ -59,7 +59,7 @@ The collected result is a **Maxwell capacitance matrix**, not just one positive 
 
 $$Q_i=\sum_j C_{ij}V_j.$$
 
-Each excitation sets one conductor to 1 V and the others to 0 V. For different conductors, the positive circuit coupling is $-C_{ij}$. Grounding an explicit substrate reference removes its row and column for the retained voltage variables. This is a principal submatrix, not elimination of a floating conductor. KPEX retains the native matrix too, so a substrate reciprocity defect cannot disappear merely because the substrate was grounded. Boundary-element capacitance extraction and unit-potential excitations are described by Nabors and White [@calibration-fastcap].
+Each excitation sets one conductor to 1 V and the others to 0 V. For different conductors, the positive circuit coupling is $-C_{ij}$. Grounding an explicit substrate reference removes its row and column for the retained voltage variables. This is a principal submatrix, not elimination of a floating conductor. KPEX retains the native matrix too, so a substrate reciprocity defect cannot disappear merely because the substrate was grounded. To track the substrate contribution across numerical refinements, select the explicit conductor pair as described in @sec-calibration-substrate-qualification. The grounded diagonal alone measures a different quantity. Boundary-element capacitance extraction and unit-potential excitations are described by Nabors and White [@calibration-fastcap].
 
 ### Running the Commands {#sec-calibration-cli-overview}
 
