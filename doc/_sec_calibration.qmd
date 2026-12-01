@@ -166,6 +166,8 @@ It must not be negative for an admissible voltage vector. The relationship betwe
 
 The fit is a small numerical model built from many measurements. Its coefficients summarize how capacitance changes with geometry. They are useful only over the physical stack and geometry range tested. Holding out some geometries checks predictive behavior rather than merely reproducing the training points [@calibration-holdout].
 
+All fit commands write a report and return exit status `1` when verified evidence cannot support the fit. Examples include an incomplete qualification, incompatible reference settings or geometry that cannot determine the coefficients independently. A report rejected before fitting retains the per-case technology provenance and a diagnostic, with the fitted coefficients absent. Malformed or unverifiable inputs return exit status `2` without a fit report.
+
 ### Separating Length and End Effects {#sec-calibration-fit-length}
 
 For a family with fixed cross section and separation, KPEX fits
@@ -173,6 +175,8 @@ For a family with fixed cross section and separation, KPEX fits
 $$\widehat C(L)=c_\infty L+C_{\mathrm{end}}.$$
 
 The slope $c_\infty$ is distributed capacitance per unit length. The intercept $C_{\mathrm{end}}$ is a combined finite-end correction for the whole pattern, not a separate capacitor to place at each end. The slope is constrained to be nonnegative. The intercept can have either sign, while predicted capacitances must remain nonnegative at the observed geometries.
+
+Cases prepared on different coordinate grids belong to one length series when their physical width and gap agree exactly in micrometers. The physical stack, conductor layers, measurement and solver must also agree. Target bindings identify the intended table rows and do not split otherwise identical geometries: the report retains their union. Conflicting definitions with the same target ID reject the complete series.
 
 At least three distinct training lengths and one distinct held-out length are required. The held-out point does not influence the coefficients. The report also identifies validation outside the training-length range, where the prediction is an extrapolation.
 
@@ -295,7 +299,7 @@ At the finer FasterCap setting, the reference fit gave an area coefficient of 14
 
 Both reference holdout errors are below 10 aF. Nevertheless, the maximum training residual is **14.596 aF**, already above that budget. Initial-mesh and domain refits also change the predictions materially. This experiment therefore does not justify accepting a 10 aF fit or replacing the shipped overlap coefficient of **147.570 aF/µm²**. A coefficient update needs a defensible fit budget and independent physical validation, not just an attractive holdout number.
 
-For every fully covered refinement axis, KPEX refits at two shared recent non-reference settings. It checks training and held-out residuals again and records changes relative to the reference fit. The fit may therefore be rejected even when its reference holdouts pass. Missing optional adaptive evidence is reported explicitly, as described in @sec-calibration-fit-coverage.
+For every fully covered refinement axis, KPEX refits at two shared recent non-reference settings. Domain margins are compared and reported in micrometers in all fit reports, so the coordinate grid does not change their meaning. It checks training and held-out residuals again and records changes relative to the reference fit. The fit may therefore be rejected even when its reference holdouts pass. Missing optional adaptive evidence is reported explicitly, as described in @sec-calibration-fit-coverage.
 
 ## What Is Available and What Remains {#sec-calibration-current-scope}
 
