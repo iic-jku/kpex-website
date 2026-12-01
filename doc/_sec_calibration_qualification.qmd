@@ -59,7 +59,7 @@ For the optional adaptive-mesh series, add two runs at `--fastercap-mesh-refinem
 
 ## Qualifying Explicit Substrate Coupling {#sec-calibration-substrate-qualification}
 
-For a conductor `A` above an explicit substrate `S`, the pair coupling is $-C_{AS}$. The retained diagonal $C_{AA}$ includes coupling to every other conductor and to the exterior reference. Grounding `S` leaves that diagonal unchanged. Consequently, a stable diagonal does not establish that the substrate contribution has stabilized.
+For a conductor `A` above an explicit substrate, let $S$ denote the conductor whose ID is `substrate`. The pair coupling is $-C_{AS}$. The retained diagonal $C_{AA}$ includes coupling to every other conductor and to the exterior reference. Grounding $S$ leaves that diagonal unchanged. Consequently, a stable diagonal does not establish that the substrate contribution has stabilized.
 
 Consider the following passive capacitor network:
 
@@ -82,26 +82,31 @@ In `CalibrationQualificationStudy`, add `coupling_pairs` to the requested case. 
 ]
 ```
 
-Use the exact conductor IDs from the preparation. The substrate ID is the ground-plane profile name, not the SPICE node `0`. Each pair must contain two distinct known conductors. Repeated pairs, including the same pair in reverse order, are rejected.
+Use the following rules when selecting pairs:
 
-Keep the same independent solver, mesh and domain series and run:
+- Use the exact conductor IDs recorded in the preparation
+- The substrate ID is the ground-plane profile name, not the SPICE node `0`
+- Each pair must name two distinct finite conductors present in the preparation. The explicit substrate is one such conductor; the exterior reference at infinity has no selectable conductor ID
+- Repeated pairs, including the same pair in reverse order, are rejected
 
-```bash
-kpex calibrate qualify --study study.pb.json \
-  --out-dir qualification
-```
+Keep the same independent solver, mesh and domain series, then run `qualify` as in @sec-calibration-qualification-example.
 
 The selected pair adds checks to the grounded-matrix checks:
 
 - Both native entries $C_{AS}$ and $C_{SA}$ must stabilize within their own budgets across the two most recent changes of every refinement series
 - Forward and reverse values remain separate, with no averaging or symmetry correction
 - Physical consistency checks still cover the complete native and grounded matrices
-- `reference_native_matrix` preserves the full reference evidence and its row convention, while refinement changes are recorded as signed Maxwell entries in charge-row convention
+- `reference_native_matrix` preserves the full reference matrix and its row convention when pairs are requested **and the reference result was collected**. It is absent when that evidence is missing. Refinement changes are recorded as signed Maxwell entries in charge-row convention
 - `unresolved_entries` includes either selected direction whose absolute value is at or below the declared floor
 
 Only the requested native pairs and the grounded matrix entries undergo refinement checks. Saving the full native matrix does not assert stabilization of its other entries. A numerically stable value below the absolute floor remains unresolved and is unsuitable for a coefficient fit that needs to distinguish it from zero.
 
-Saved collections already contain the native matrix. They can be qualified with a new pair selection without repeating the field solves. Studies without `coupling_pairs` retain the grounded-matrix refinement checks. Explicit substrate qualification supplies measurement evidence for a later substrate area/perimeter fit; it does not fit or update those table entries itself.
+For existing and future studies:
+
+- Saved collections already contain the native matrix
+- A new pair selection can be qualified without repeating the field solves
+- Studies without `coupling_pairs` retain the grounded-matrix refinement checks
+- Explicit substrate qualification supplies measurement evidence for a later substrate area/perimeter fit. It does not fit or update those table entries itself
 
 ## Shared Evidence and Solver Controls {#sec-calibration-solver-data}
 
@@ -168,25 +173,26 @@ Palace's standard capacitance matrix is symmetric by its energy construction. Th
 
 ## Extending Fits After Coefficient Updates {#sec-calibration-coefficient-updates}
 
-A field solve depends on the physical stack and geometry. Updating an empirical capacitance coefficient does not change that experiment. Cases prepared before and after such an update can therefore contribute to the same `fit-length` series or `fit-overlap` report when their `physical_stack_sha256` matches.
+A field solve depends on the physical stack and geometry. Updating an empirical capacitance coefficient does not change that experiment. `fit-length`, `fit-overlap`, `fit-sidewall` and `fit-fringe` can combine cases from different coefficient revisions when their `physical_stack_sha256` and the command-specific inputs agree.
 
 For example, three training lengths can come from one technology revision and the held-out length from a later coefficient revision. Qualification still checks each case's saved inputs and numerical evidence. The fit then uses their common physical-stack fingerprint, while `case_technologies` retains each case's full source record, including `resolved_technology_sha256` and any catalog selection. A rejected length series also retains these records even when it has no fitted samples.
 
-The other comparisons still apply:
+The reference solver identity, numerical controls, threads per job, measurement convention and physical domain margin must agree. Coordinate grids may differ: dimensions and domain margins are compared exactly in micrometers. The additional requirements depend on the fit:
 
-- Pattern family, conductor layers, measurement convention and target declarations must match
-- Length-series width, gap and coordinate grid must match
-- Overlap cases must share the coordinate grid and the declared overlap target
-- Solver identity, reference numerical controls and domain margin must match
+- **`fit-length`:** the pattern family, conductor layers, physical width and gap define a series together with the stack, measurement and solver. Different target bindings are merged in its report; conflicting definitions under the same target ID reject the complete series
+- **`fit-overlap`:** rectangles may vary in width and length, but all cases must declare the same overlap target bound to their bottom and top plates
+- **`fit-sidewall`:** cases share one sidewall target, conductor width and layer, side halo and fringe scaling mode. Lengths and gaps vary as described in @sec-calibration-fit-sidewall
+- **`fit-fringe`:** cases share both ordered fringe targets, the fixed overlap target and its coefficient, side halo and fringe scaling mode. Widths, lengths and lateral offsets may vary as described in @sec-calibration-fit-fringe
 
-A changed dielectric constant or layer thickness gives a different physical-stack fingerprint. Length fitting separates those cases into different series. Overlap fitting rejects them as incompatible inputs to a single fit. Matching fingerprints do not establish that different coordinate grids or target declarations are interchangeable.
+**Fixed overlap input for fringe fitting.** `fit-fringe` reads the overlap coefficient from each saved technology snapshot, and those values must agree. Fitting against an updated overlap row therefore requires new preparations containing that row, even for non-overlapping rectangles. Existing saved evidence must remain unchanged; a matching physical-stack fingerprint alone does not substitute the new coefficient into an old study.
 
-Neither fit command changes the technology tables. The fit report records candidate coefficients and residuals; numerical qualification and the declared fit budget remain separate requirements.
+A changed dielectric constant or layer thickness gives a different physical-stack fingerprint. Length fitting separates those cases into different series. The other three fit commands reject mixed physical stacks as incompatible inputs to a single fit.
 
+None of the four fit commands changes the technology tables. Fit reports record candidate coefficients and residuals; numerical qualification and the declared fit budget remain separate requirements.
 
 ## Fitting with Partial Optional Evidence {#sec-calibration-fit-coverage}
 
-The adaptive-mesh series is optional for both `fit-length` and `fit-overlap`. A fit can therefore use cases with different amounts of optional evidence. For example, if only three of four wire lengths have an adaptive sweep, the reference fit and all required sensitivity checks still run. The report records that adaptive sensitivity was not evaluated across the full series.
+The adaptive-mesh series is optional for all four fit commands: `fit-length`, `fit-overlap`, `fit-sidewall` and `fit-fringe`. A fit can therefore use cases with different amounts of optional evidence. For example, if only three of four wire lengths have an adaptive sweep, the reference fit and all required sensitivity checks still run. The report records that adaptive sensitivity was not evaluated across the full series.
 
 Each refinement-sensitivity entry has a typed `coverage` value and a `missing_case_ids` list:
 

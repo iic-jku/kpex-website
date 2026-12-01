@@ -17,7 +17,7 @@ limitations under the License.
 ```{python}
 #| label: fig-calibration-sidewall-fitting
 #| echo: false
-#| fig-cap: "Fitting distributed sidewall coupling across gaps. Each point comes from a separate length fit; the green point is withheld from coefficient and offset fitting. The curve illustrates the synthetic capacitor-network example, not measured PDK data."
+#| fig-cap: "Fitting distributed sidewall coupling across gaps. Each point comes from a separate length fit; the orange point is withheld from coefficient and offset fitting. The reference curve illustrates the synthetic capacitor-network example, not measured PDK data."
 #| fig-width: 7
 #| fig-height: 3.6
 #| fig-format: svg
@@ -30,9 +30,9 @@ gaps = np.array([0.2, 0.4, 0.8, 1.2])
 coupling = 30 / (gaps + 0.1)
 fig, ax = plt.subplots(figsize=(7, 3.6), layout='constrained')
 x = np.linspace(0.17, 1.28, 300)
-ax.plot(x, 30 / (x + 0.1), color='#6c8ebf', label='Fitted gap dependence')
+ax.plot(x, 30 / (x + 0.1), color='#6c8ebf', label='Reference curve')
 ax.scatter(gaps[:3], coupling[:3], color='#447099', s=45, zorder=3, label='Training gaps')
-ax.scatter(gaps[3:], coupling[3:], color='#548235', marker='D', s=50, zorder=3, label='Held-out gap')
+ax.scatter(gaps[3:], coupling[3:], color='#b07b00', marker='D', s=50, zorder=3, label='Held-out gap')
 ax.set_xlabel('Edge-to-edge gap [µm]')
 ax.set_ylabel('Distributed coupling [aF/µm]')
 ax.set_xticks(gaps)
