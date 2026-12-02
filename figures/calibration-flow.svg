@@ -60,8 +60,9 @@
 <text x="150" y="708" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Qualification report</text>
 <text x="150" y="732" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Physical matrix checks</text>
 <text x="150" y="756" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Refinement diagnostics</text>
-<text x="460" y="720" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">4  fit-length, fit-overlap</text>
-<text x="460" y="744" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">fit-sidewall, fit-fringe</text>
+<text x="460" y="708" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">4  fit-length</text>
+<text x="460" y="732" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">fit-overlap, fit-substrate</text>
+<text x="460" y="756" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">fit-sidewall, fit-fringe</text>
 <text x="805" y="708" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Fit report</text>
 <text x="805" y="732" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Coefficients + residuals</text>
 <text x="805" y="756" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Holdouts + sensitivity</text>

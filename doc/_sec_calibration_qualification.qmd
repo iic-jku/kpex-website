@@ -89,6 +89,8 @@ Use the following rules when selecting pairs:
 - Each pair must name two distinct finite conductors present in the preparation. The explicit substrate is one such conductor; the exterior reference at infinity has no selectable conductor ID
 - Repeated pairs, including the same pair in reverse order, are rejected
 
+`qualify` checks each selected case and conductor ID against every referenced preparation before parsing the case measurements. An unknown ID is a usage error whose message lists the valid IDs. If a valid selected pair is absent from a collected native matrix, the report marks that case `REJECTED` and explains which entry is unavailable. Other cases still receive their results.
+
 Keep the same independent solver, mesh and domain series, then run `qualify` as in @sec-calibration-qualification-example.
 
 The selected pair adds checks to the grounded-matrix checks:
@@ -173,7 +175,7 @@ Palace's standard capacitance matrix is symmetric by its energy construction. Th
 
 ## Extending Fits After Coefficient Updates {#sec-calibration-coefficient-updates}
 
-A field solve depends on the physical stack and geometry. Updating an empirical capacitance coefficient does not change that experiment. `fit-length`, `fit-overlap`, `fit-sidewall` and `fit-fringe` can combine cases from different coefficient revisions when their `physical_stack_sha256` and the command-specific inputs agree.
+A field solve depends on the physical stack and geometry. Updating an empirical capacitance coefficient does not change that experiment. `fit-length`, `fit-overlap`, `fit-substrate`, `fit-sidewall` and `fit-fringe` can combine cases from different coefficient revisions when their `physical_stack_sha256` and the command-specific inputs agree.
 
 For example, three training lengths can come from one technology revision and the held-out length from a later coefficient revision. Qualification still checks each case's saved inputs and numerical evidence. The fit then uses their common physical-stack fingerprint, while `case_technologies` retains each case's full source record, including `resolved_technology_sha256` and any catalog selection. A rejected length series also retains these records even when it has no fitted samples.
 
@@ -181,18 +183,19 @@ The reference solver identity, numerical controls, threads per job, measurement 
 
 - **`fit-length`:** the pattern family, conductor layers, physical width and gap define a series together with the stack, measurement and solver. Different target bindings are merged in its report; conflicting definitions under the same target ID reject the complete series
 - **`fit-overlap`:** rectangles may vary in width and length, but all cases must declare the same overlap target bound to their bottom and top plates
+- **`fit-substrate`:** rectangles may vary in width and length, but all cases must declare the same substrate target and explicit conductor-to-substrate measurement
 - **`fit-sidewall`:** cases share one sidewall target, conductor width and layer, side halo and fringe scaling mode. Lengths and gaps vary as described in @sec-calibration-fit-sidewall
-- **`fit-fringe`:** cases share both ordered fringe targets, the fixed overlap target and its coefficient, side halo and fringe scaling mode. Widths, lengths and lateral offsets may vary as described in @sec-calibration-fit-fringe
+- **`fit-fringe`:** cases share the `edge_to_receiver` and `receiver_to_edge` fringe targets, the fixed overlap input and its coefficient, side halo and fringe scaling mode. Widths, lengths and lateral offsets may vary as described in @sec-calibration-fit-fringe
 
 **Fixed overlap input for fringe fitting.** `fit-fringe` reads the overlap coefficient from each saved technology snapshot, and those values must agree. Fitting against an updated overlap row therefore requires new preparations containing that row, even for non-overlapping rectangles. Existing saved evidence must remain unchanged; a matching physical-stack fingerprint alone does not substitute the new coefficient into an old study.
 
-A changed dielectric constant or layer thickness gives a different physical-stack fingerprint. Length fitting separates those cases into different series. The other three fit commands reject mixed physical stacks as incompatible inputs to a single fit.
+A changed dielectric constant or layer thickness gives a different physical-stack fingerprint. Length fitting separates those cases into different series. The other four fit commands reject mixed physical stacks as incompatible inputs to a single fit.
 
-None of the four fit commands changes the technology tables. Fit reports record candidate coefficients and residuals; numerical qualification and the declared fit budget remain separate requirements.
+None of the five fit commands changes the technology tables. Fit reports record candidate coefficients and residuals; numerical qualification and the declared fit budget remain separate requirements.
 
 ## Fitting with Partial Optional Evidence {#sec-calibration-fit-coverage}
 
-The adaptive-mesh series is optional for all four fit commands: `fit-length`, `fit-overlap`, `fit-sidewall` and `fit-fringe`. A fit can therefore use cases with different amounts of optional evidence. For example, if only three of four wire lengths have an adaptive sweep, the reference fit and all required sensitivity checks still run. The report records that adaptive sensitivity was not evaluated across the full series.
+The adaptive-mesh series is optional for all five fit commands: `fit-length`, `fit-overlap`, `fit-substrate`, `fit-sidewall` and `fit-fringe`. A fit can therefore use cases with different amounts of optional evidence. For example, if only three of four wire lengths have an adaptive sweep, the reference fit and all required sensitivity checks still run. The report records that adaptive sensitivity was not evaluated across the full series.
 
 Each refinement-sensitivity entry has a typed `coverage` value and a `missing_case_ids` list:
 

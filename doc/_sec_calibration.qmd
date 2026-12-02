@@ -20,7 +20,7 @@ Calibration compares a compact capacitance model with a set of deliberately simp
 
 ## Following the Calibration Flow {#sec-calibration-flow}
 
-@fig-calibration-flow follows the data from a pattern specification to a candidate fit. Every command starts with `kpex calibrate`. The eight subcommands shown are implemented. Reviewing and applying coefficients to a technology remains a separate step; there is no command that automatically installs a fitted table.
+@fig-calibration-flow follows the data from a pattern specification to a candidate fit. Every command starts with `kpex calibrate`. The subcommands shown are implemented. Reviewing and applying coefficients to a technology remains a separate step; there is no command that automatically installs a fitted table.
 
 ![Calibration data flow.^[Color Legend: ([**commands**]{.figure-legend color="6c8ebf"}, [**user inputs**]{.figure-legend color="b8a600"}, [**saved evidence**]{.figure-legend color="82b366"}, [**review step**]{.figure-legend color="d79b00"}).] `solve` saves runs and collects their results. `collect` reconstructs a collection from saved runs without launching the solver. Fitting re-reads the study and its qualification evidence.](figures/calibration-flow.svg){#fig-calibration-flow width=95% fig-pos="H"}
 
@@ -34,8 +34,9 @@ Calibration compares a compact capacitance model with a set of deliberately simp
 | `qualify` | Study linking collections and refinement settings | `qualification.pb.json` with per-case checks |
 | `fit-length` | Study and qualification report | `fit-length.pb.json` with length coefficients, residuals and sensitivity |
 | `fit-overlap` | Study and qualification report | `fit-overlap.pb.json` with area, perimeter and constant terms |
+| `fit-substrate` | Study with explicit substrate pairs and qualification report | `fit-substrate.pb.json` with substrate area and perimeter coefficients |
 | `fit-sidewall` | Study, qualification report and held-out gaps | `fit-sidewall.pb.json` with the sidewall coefficient, separation offset and validation |
-| `fit-fringe` | Study, qualification report and held-out lateral offsets | `fit-fringe.pb.json` with both ordered fringe coefficients and validation |
+| `fit-fringe` | Study, qualification report and held-out lateral offsets | `fit-fringe.pb.json` with both edge-to-receiver and receiver-to-edge fringe coefficients and validation |
 
 : Commands and their data.[^calibration-manifests] {#tbl-calibration-commands tbl-colwidths="[17,35,48]"}
 
@@ -52,7 +53,13 @@ Four pattern families are available:
 - One conductor above the substrate, for substrate capacitance
 - Directional fringe rectangles on two layers, with an edge-to-surface contribution in each layer order
 
-Optional typed `targets` identify rows of the technology's substrate, overlap, sidewall or side-overlap tables. A pattern's `target_ids` references those declared IDs. The fit command determines whether a binding selects a fitted coefficient or a fixed model input. In particular, `fit-fringe` fits both ordered fringe coefficients from the side-overlap table and requires an overlap binding for its fixed model input, even when the rectangles do not overlap. Bindings alone do not prove that the dimensions distinguish the requested coefficients. A dedicated substrate coefficient fit is not yet available.
+Typed coefficient bindings have two distinct roles:
+
+- `targets` declare substrate, overlap, sidewall or side-overlap coefficients intended to be fitted. Each pattern names them through `target_ids`
+- `fixed_inputs` declare existing coefficients used without fitting them. Each pattern names them through `fixed_input_ids`. Fixed means held constant during this fit, not physically exact or independently qualified
+- Target and fixed-input IDs must be distinct, and one table row cannot be both fitted and held fixed in the same pattern set
+
+An overlap target requires positive geometric overlap. A fixed overlap input can also be used by a non-overlapping fringe pattern: the coefficient determines the fringe model's distance scale even when the overlap contribution itself is zero. Bindings alone do not prove that the dimensions distinguish the requested coefficients. `fit-substrate` requires independently varied rectangle dimensions and explicit conductor–substrate measurements.
 
 `prepare` checks dimensions against the coordinate grid and builds finite 3D geometry using the nominal technology's complete physical stack. Layer heights and dielectric properties define the reference experiment. Existing empirical capacitance coefficients do not determine the field-solver result. The preparation manifest records exact dimensions, artifact hashes, the physical-stack fingerprint and the measurement convention.
 
@@ -165,7 +172,9 @@ It must not be negative for an admissible voltage vector. The relationship betwe
 
 The fit is a small numerical model built from many measurements. Its coefficients summarize how capacitance changes with geometry. They are useful only over the physical stack and geometry range tested. Holding out some geometries checks predictive behavior rather than merely reproducing the training points [@calibration-holdout].
 
-All fit commands write a report and return exit status `1` when verified evidence cannot support the fit. Examples include an incomplete qualification, incompatible reference settings or geometry that cannot determine the coefficients independently. A report rejected before fitting retains the per-case technology provenance and a diagnostic, with the fitted coefficients absent. Malformed or unverifiable inputs return exit status `2` without a fit report.
+All fit commands write a report and return exit status `1` when verified evidence cannot support the fit. Examples include an incomplete qualification, incompatible reference settings or geometry that cannot determine the coefficients independently. A report rejected before fitting retains the per-case technology provenance and a diagnostic, with the fitted coefficients absent. When `fit-sidewall` or `fit-fringe` can calculate a fit but its predictions or sensitivity fail acceptance, the report retains the coefficients, intermediate length fits, predictions and residuals alongside the rejection reasons. A failed held-out measurement does not erase the training result. Malformed or unverifiable inputs return exit status `2` without a fit report. An unknown `--validation-gaps-um` or `--validation-offsets-um` value is also a usage error: the message lists the available physical values. The selection uses exact decimal coordinates, so a nearby value does not select a neighboring geometry.
+
+When sidewall or fringe cases have incompatible reference settings, the diagnostic identifies both cases, the differing field and its two values. This includes nested solver controls, physical domain margin and coefficient bindings.
 
 ### Separating Length and End Effects {#sec-calibration-fit-length}
 
@@ -177,7 +186,7 @@ The slope $c_\infty$ is distributed capacitance per unit length. The intercept $
 
 Cases prepared on different coordinate grids belong to one length series when their physical width and gap agree exactly in micrometers. The physical stack, conductor layers, measurement and solver must also agree. Target bindings identify the intended table rows and do not split otherwise identical geometries: the report retains their union. Conflicting definitions with the same target ID reject the complete series.
 
-At least three distinct training lengths and one distinct held-out length are required. The held-out point does not influence the coefficients. The report also identifies validation outside the training-length range, where the prediction is an extrapolation.
+At least three distinct training lengths and one distinct held-out length are required. The held-out point does not influence the coefficients. After fitting, `validation_extends_training_range` records whether any held-out length lies outside the training-length range. For example, with training lengths of 4, 8 and 16 µm, validation at 12 µm checks interpolation and validation at 20 µm checks extrapolation. This field is absent when the series is rejected before a fit can be calculated.
 
 {{< include /figures/calibration-length-fitting.qmd >}}
 
@@ -205,7 +214,7 @@ $$
 
 Here $K$ is the **full facing-edge pair coefficient**, stored in farads in the fit report and in attofarads in the technology table. The extraction engine assigns half of the pair to each directed edge visit. Gaps and offsets are in micrometers, so $c(g)$ is in farads per micrometer. The denominator bound prevents a negative offset from producing a zero or negative effective separation.
 
-For each candidate offset, the fitting procedure solves for the linear coefficient and minimizes weighted squared residuals. Each slope residual is multiplied by the longest **training** length at that gap before squaring, expressing it as a capacitance discrepancy. The procedure searches the offset separately across the smooth intervals between clamp boundaries. This is a separable nonlinear least-squares problem.[^sidewall-variable-projection] The current checks detect exact ambiguity and poor numerical conditioning; their limits are described in @sec-calibration-sidewall-limits.
+For each candidate offset, the fitting procedure solves for the linear coefficient and minimizes weighted squared residuals. Each slope residual is multiplied by the longest **training** length at that gap before squaring, expressing it as a capacitance discrepancy. The procedure searches the offset separately across the smooth intervals between clamp boundaries. This is a separable nonlinear least-squares problem.[^sidewall-variable-projection] The acceptance checks also use the declared capacitance budget to assess parameter sensitivity and compare the candidate with the fully clamped and infinite-offset limits; their scope is described in @sec-calibration-sidewall-limits.
 
 [^sidewall-variable-projection]: Variable projection eliminates parameters that enter linearly before optimizing the remaining nonlinear parameters. See G. H. Golub and V. Pereyra, “The Differentiation of Pseudo-Inverses and Nonlinear Least Squares Problems Whose Variables Separate,” *SIAM Journal on Numerical Analysis* 10(2), 413–432 (1973), [doi:10.1137/0710036](https://doi.org/10.1137/0710036).
 
@@ -245,8 +254,10 @@ The report preserves the source identity of every case, the gap and length roles
 - Every gap must lie within the technology side halo; interactions beyond it are excluded by the analytical extractor
 - A single width and layer define the fit's scope; applicability at other widths has not been demonstrated
 - A fully clamped experiment cannot determine the separation offset
-- An exact $1/g$ curve is ambiguous: zero offset with coefficient $K$ and fully clamped gaps with coefficient $K/2$ produce the same observations. The command rejects this ambiguity within floating-point roundoff, but nearly equivalent parameter sets can still be accepted. It does not yet test whether the parameters can be distinguished within `--residual-budget-f`
-- The fitted slope multiplied by the longest **sampled** length at a gap must exceed `--residual-budget-f`. Nonpositive slopes, a normalized parameter-sensitivity condition number above $10^8$, failed length fits or residuals above the budget also reject the fit
+- An exact $1/g$ curve is ambiguous: zero offset with coefficient $K$ and fully clamped gaps with coefficient $K/2$ produce the same observations. The command also rejects a candidate when either the fully clamped or infinite-offset limit changes its training predictions by no more than `--residual-budget-f`
+- Bounded changes in training capacitances are propagated through the length fits and the local parameter-sensitivity matrix. A response reaching zero coefficient or the fully clamped offset rejects the fit. This local check and the two limiting-model comparisons do not prove global uniqueness
+- The fitted slope multiplied by the longest **training** length must exceed `--residual-budget-f` at each **training** gap. Held-out gaps supply validation evidence, including zero coupling, without deciding whether the training data identify the coefficients
+- Nonpositive training slopes, a normalized parameter-sensitivity condition number above $10^8$, failed length fits or residuals above the budget reject the fit. Calculable rejected fits retain their evidence in the report
 - The command writes a report and leaves shipped technology tables unchanged. Numerical agreement with a chosen model is not independent validation against silicon
 
 ### Fitting Directional Fringe Coupling {#sec-calibration-fit-fringe}
@@ -257,7 +268,7 @@ A directional-fringe pattern has two rectangles on different metal layers. Condu
 - $d=0$ places the two edges above one another
 - $d<0$ permits overlap in top view; the conductors remain on distinct vertical profiles
 
-The measured `A` ↔ `B` capacitance can contain **both ordered fringe contributions**:
+The measured `A` ↔ `B` capacitance can contain **both edge-to-receiver and receiver-to-edge fringe contributions**:
 
 - An edge of `A` facing the surface of `B`
 - An edge of `B` facing the surface of `A`
@@ -278,17 +289,17 @@ c(g)=c_{\mathrm{overlap}}w_{\mathrm{overlap}}(g)
      +k_{B\rightarrow A} f_{B\rightarrow A}(g).
 $$
 
-Here $w_{\mathrm{overlap}}$ is the intersection width, $c_{\mathrm{overlap}}$ is the **fixed** overlap coefficient in F/µm², and each $k$ is an ordered fringe coefficient in F/µm. The dimensionless $f$ values are sums of the extractor's outward edge-integration fractions. Their receiver-width dependence uses the same arctangent expression and halo normalization as extraction. The fixed overlap coefficient also determines the arctangent's distance scale; changing it changes the fringe model even for non-overlapping rectangles.
+Here $w_{\mathrm{overlap}}$ is the intersection width, $c_{\mathrm{overlap}}$ is the **fixed** overlap coefficient in F/µm², and each $k$ is a fringe coefficient for one edge-to-receiver layer pair in F/µm. The dimensionless $f$ values are sums of the extractor's outward edge-integration fractions. Their receiver-width dependence uses the same arctangent expression and halo normalization as extraction. The fixed overlap coefficient also determines the arctangent's distance scale; changing it changes the fringe model even for non-overlapping rectangles.
 
 The second stage is a two-column weighted least-squares fit, using the method described in @sec-calibration-least-squares. Each training cross section is weighted by its longest training length, expressing a slope discrepancy as a capacitance discrepancy. Column normalization makes the conditioning check independent of the two columns' magnitudes.
 
-Equal widths cannot separate the two ordered fringe coefficients at **any** lateral offset: mirror symmetry makes the two edge weights equal. Distinguishing the coefficients requires the ratio $f_{A\rightarrow B}/f_{B\rightarrow A}$ to vary across the training cross sections. Unequal widths alone do not establish sufficient variation.
+Equal widths cannot separate the edge-to-receiver and receiver-to-edge fringe coefficients at **any** lateral offset: mirror symmetry makes the two edge weights equal. Distinguishing the coefficients requires the ratio $f_{A\rightarrow B}/f_{B\rightarrow A}$ to vary across the training cross sections. Unequal widths alone do not establish sufficient variation.
 
-The current fitter rejects rank-deficient designs and normalized condition numbers above $10^8$. It does not yet test whether changes in the two coefficients compensate within `--residual-budget-f`. A fit can pass these checks even though substantially different coefficient pairs predict capacitances within that budget.
+The fitter rejects rank-deficient designs and normalized condition numbers above $10^8$. It also propagates bounded changes in training capacitances through both length fits and the joint two-coefficient solve. If the resulting response of either coefficient reaches its magnitude, the coefficient is unresolved at `--residual-budget-f` and the fit is rejected. This joint calculation detects compensating changes between the two edge contributions that separate checks of each contribution would miss. The response is deterministic sensitivity to the declared budget, not a statistical confidence interval.
 
 #### Choosing Training and Validation Patterns {#sec-calibration-fringe-patterns}
 
-Every pattern references three typed targets: both ordered `SideOverlapTarget` rows and the matching `OverlapTarget`. The fitter reads the fixed overlap value from the verified technology snapshot, including for non-overlapping cross sections. All cases share the target declarations, physical stack, overlap value, halo, scaling mode and measurement convention. Their reference solver identity, numerical controls, threads per job and physical domain margin must also agree. Existing fringe values are not fitting inputs.
+Every pattern references two fitted `SideOverlapTarget` rows through `target_ids`: edge-to-receiver and receiver-to-edge. It separately references one `CalibrationFixedInput` through `fixed_input_ids`. That input uses an `OverlapCoefficientReference` to identify the matching overlap row. The fitter reads its value from the verified technology snapshot, including for non-overlapping cross sections. All cases share the target declarations, physical stack, overlap value, halo, scaling mode and measurement convention. Their reference solver identity, numerical controls, threads per job and physical domain margin must also agree. Fringe values from the technology table are not fitting inputs.
 
 The following synthetic capacitor-network example is used by the tests. It exercises asymmetric widths and a partially overlapping training pattern:
 
@@ -302,7 +313,7 @@ The following synthetic capacitor-network example is used by the tests. It exerc
 : Asymmetric cross sections in the synthetic fringe test. {#tbl-calibration-fringe-sections tbl-colwidths="[43,19,19,19]"}
 
 - **Lengths:** 2, 4 and 8 µm train the independent length fit at every cross section; 6 µm validates that fit
-- **Reference coefficients:** 40 and 70 aF/µm for the two ordered fringe rows, with a fixed overlap coefficient of 3 aF/µm²
+- **Reference coefficients:** 40 and 70 aF/µm for the edge-to-receiver and receiver-to-edge fringe rows, with a fixed overlap coefficient of 3 aF/µm²
 - **Whole-offset validation:** the 0.8 µm offset is excluded from fitting either fringe coefficient, at every width
 - **Budget:** 10 aF limits finite-pattern residuals and slope errors multiplied by the longest sampled length, in the reference fit and numerical-refinement refits
 
@@ -321,25 +332,31 @@ As for sidewall fitting, $C_{\mathrm{end}}$ is fitted independently from its own
 
 #### Reading and Limiting a Fringe Fit {#sec-calibration-fringe-limits}
 
-The protobuf report records both ordered targets, the fixed overlap row and value, exact cross sections, length and cross-section roles, fitted slopes and intercepts, predictions, residuals and numerical-refinement sensitivity. Forward and reverse Maxwell entries remain separate. Their names describe measurement direction, not the ownership of a fringe contribution.
+The protobuf report records the two fitted targets, the fixed overlap input and value, exact cross sections, roles, fitted slopes and intercepts, predictions, residuals and numerical-refinement sensitivity. The names distinguish coefficient rows from matrix entries:
+
+- `edge_to_receiver_coefficient_f_per_um` and `receiver_to_edge_coefficient_f_per_um` identify the two table coefficients
+- `solver_coupling_ab_f` and `solver_coupling_ba_f` retain $-C_{AB}$ and $-C_{BA}$ separately, without averaging
+- Each cross section's `end_correction_f` is a fitted length-series intercept, including at a held-out offset
+
+Refinement samples use the shared `CalibrationFitSensitivitySample` schema. Their selected coupling is defined by the enclosing fit report.
 
 - Receiver strips must lie strictly inside the technology side halo. Halo-truncated geometries are rejected because the extractor's integer-grid search padding affects their clipped extent
 - The model uses the continuous fringe integral before the extractor's small-contribution cutoff of 0.1 aF per piece
-- Nonpositive coefficients, unresolved ordered fringe contributions, failed length fits or errors above the declared budget reject the fit. Passing the rank and condition checks does not establish that the coefficients are distinguishable within the budget
+- Nonpositive coefficients, unresolved edge-to-receiver or receiver-to-edge fringe contributions, failed length fits or errors above the declared budget reject the fit. Passing the rank and condition checks does not establish that the coefficients are distinguishable within the budget
 - The fit is conditional on the fixed overlap row. Solver-refinement sensitivity does not measure uncertainty in that row or in the physical stack
 - This command does not install coefficients or establish a qualified PDK table. Physical reference studies and reviewed application remain separate steps
 
 ### Minimizing Squared Residuals {#sec-calibration-least-squares}
 
-For length fitting, the objective is weighted least squares:
+Length fitting uses ordinary least squares, with equal weight for each training observation:
 
 $$\min_{c_\infty\geq0,\,C_{\mathrm{end}}}
 \sum_{i\in\mathrm{training}}
-\left[\frac{c_\infty L_i+C_{\mathrm{end}}-C_i}{s_i}\right]^2.$$
+\left[c_\infty L_i+C_{\mathrm{end}}-C_i\right]^2.$$
 
-Here $s_i$ is the observation's numerical weighting scale, no smaller than the declared floor. This is the usual weighted least-squares criterion with weights $1/s_i^2$ [@calibration-wls]. In the CLI path the observations use the same floor, `--residual-budget-f`, so it reduces to equally weighted least squares. These scales are not measured random standard deviations, and KPEX does not infer confidence intervals from them.
+`--residual-budget-f` sets the acceptance limit for each residual. It does not weight observations and is not a measured random standard deviation. KPEX does not infer confidence intervals from it. Equal-weight least squares is the special case of weighted least squares in which every observation has the same weight [@calibration-wls].
 
-The implementation scales dimensions and matrix columns, then calls NumPy's least-squares routine. Scaling improves numerical range without changing the intended fit. If the unconstrained length slope is negative, KPEX uses the boundary solution with zero slope and a weighted-mean intercept. The acceptance check then evaluates the largest absolute residual of **both training and validation** points. Minimizing a sum of squares does not guarantee that every individual residual meets its budget [@calibration-lstsq].
+The implementation scales dimensions and matrix columns, then calls NumPy's least-squares routine. Scaling improves numerical range without changing the intended fit. If the unconstrained length slope is negative, KPEX uses the boundary solution with zero slope and an arithmetic-mean intercept. The acceptance check then evaluates the largest absolute residual of **both training and validation** points. Minimizing a sum of squares does not guarantee that every individual residual meets its budget [@calibration-lstsq].
 
 ### Fitting Area, Perimeter and a Constant Offset {#sec-calibration-fit-overlap}
 
@@ -363,7 +380,13 @@ Vary both dimensions. With a fixed width $W_0$, area and perimeter satisfy $WL=W
 
 The design matrix contains one row per training geometry and one column per model term. **Rank** counts how many independent parameter combinations the data can determine. **Singular values** quantify how strongly those combinations affect the predictions. KPEX checks the ratio of the largest to the smallest singular value of the normalized design matrix, its dimensionless **condition number** [@calibration-lstsq].
 
-A large condition number means small changes in reference values can produce large changes in coefficients. KPEX rejects deficient rank or a normalized condition number above $10^8$. That threshold is an implementation limit, not a universal calibration accuracy criterion. Length reports also use the Moore-Penrose pseudoinverse[^calibration-pseudoinverse] to estimate deterministic coefficient sensitivity to bounded perturbations of the training values [@calibration-pinv]. Those bounds describe the unconstrained linear fit and are not statistical confidence bounds.
+A large condition number means small changes in reference values can produce large changes in coefficients. KPEX rejects deficient rank or a normalized condition number above $10^8$. That threshold is an implementation limit, not a universal calibration accuracy criterion. Length and substrate reports also use the Moore-Penrose pseudoinverse[^calibration-pseudoinverse] to estimate deterministic coefficient sensitivity to bounded perturbations of the training values [@calibration-pinv]. Those bounds describe the unconstrained linear fit and are not statistical confidence bounds.
+
+For independently bounded training-value changes $|\delta y_i|\leq b_i$, the response of parameter $p_j$ in $p=A^+y$ obeys
+
+$$|\delta p_j|\leq\sum_i |(A^+)_{ji}|\,b_i.$$
+
+This follows by applying the triangle inequality to $\delta p=A^+\delta y$. Sidewall and fringe fitting propagate the length-slope responses into their second fitting stage. For the linear fringe model this evaluates joint coefficient sensitivity. For sidewall fitting the matrix is a local Jacobian, checked from both sides at a clamp boundary; its response only describes local behavior. The separate limiting-model comparisons cover two additional sources of sidewall ambiguity.
 
 [^calibration-pseudoinverse]: The Moore-Penrose pseudoinverse $A^+$ generalizes the matrix inverse to rectangular or singular matrices. For $Ax=b$, $x=A^+b$ is the least-squares solution with the smallest Euclidean norm among all solutions that minimize the residual. If $A$ is square and invertible, $A^+=A^{-1}$. Penrose defines the generalized inverse and develops its least-squares interpretation [@calibration-penrose-inverse; @calibration-penrose-least-squares].
 
@@ -386,8 +409,53 @@ Both reference holdout errors are below 10 aF. Nevertheless, the maximum trainin
 
 For every fully covered refinement axis, KPEX refits at two shared recent non-reference settings. Domain margins are compared and reported in micrometers in all fit reports, so the coordinate grid does not change their meaning. It checks training and held-out residuals again and records changes relative to the reference fit. The fit may therefore be rejected even when its reference holdouts pass. Missing optional adaptive evidence is reported explicitly, as described in @sec-calibration-fit-coverage.
 
+### Fitting Substrate Area and Perimeter {#sec-calibration-fit-substrate}
+
+For a rectangular conductor above the substrate, `fit-substrate` uses the same area, perimeter and constant basis as the plate fit:
+
+$$
+C_{A,\mathrm{substrate}}(W,L)
+= c_A WL + c_P\,2(W+L) + C_0.
+$$
+
+Here the measurement is the **explicit coupling between `A` and its substrate reference**, taken from the native Maxwell matrix. The reference conductor ID is the ground-plane profile name recorded in the study, such as `substrate`. It is not the retained diagonal after grounding the substrate: that diagonal also includes coupling to the exterior reference. Both directed matrix entries must be resolved and numerically qualified as described in @sec-calibration-substrate-qualification.
+
+The input contract is:
+
+- One `SubstrateTarget` selecting both `AREA` and `PERIMETER`, bound to the conductor's physical layer
+- At least four distinct `TRAINING` rectangles and one independent `VALIDATION` rectangle
+- Independently varied dimensions: rectangles of constant width cannot separate area, perimeter and a constant
+- Explicit `A` ↔ `substrate` pair selection for every case, with compatible physical stacks and reference settings
+
+```bash
+kpex calibrate fit-substrate \
+  --study substrate-study.pb.json \
+  --qualification substrate-qualified/qualification.pb.json \
+  --residual-budget-f 1e-17 \
+  --out-dir substrate-fit
+```
+
+The report records:
+
+- `area_capacitance_f_per_um2`: candidate area coefficient
+- `perimeter_capacitance_f_per_um`: candidate perimeter coefficient
+- `constant_offset_f`: signed offset of the finite-pattern fit
+
+The constant offset is not a substrate table coefficient or a measurement of isolated conductor corners.
+
+Acceptance requires:
+
+- A positive area coefficient and nonnegative perimeter coefficient
+- An identifiable design, with training and held-out residuals within the declared budget
+- Both table coefficients resolved at that budget: each bounded response to perturbed training values must be smaller than the coefficient's magnitude
+- Successful refits at the recent numerical-refinement levels, using the explicit substrate pair and recording changes in both coefficients and each held-out residual
+
+The response bounds use the method explained in @sec-calibration-conditioning. They are deterministic sensitivity bounds, not statistical confidence intervals. The signed constant may remain unresolved because it is a nuisance fit term, not a proposed table coefficient. A stable grounded diagonal alone cannot establish substrate convergence.
+
+A calculable rejected candidate retains its coefficients, samples, diagnostics and source provenance. The command writes `fit-substrate.pb.json` and leaves the installed tables unchanged. Passing these checks establishes consistency with the qualified numerical evidence over the sampled geometries, not agreement with silicon or an independent solver.
+
 ## What Is Available and What Remains {#sec-calibration-current-scope}
 
-The implemented flow prepares four pattern families, runs FasterCap, preserves typed evidence, qualifies numerical refinement, and fits finite-length, rectangular-overlap, sidewall and directional-fringe models. Saved studies can be reused after empirical coefficient updates when the physical stack and the fit-specific inputs remain compatible. For `fit-fringe`, the fixed overlap value is an additional input that must agree across the saved technology snapshots; see @sec-calibration-coefficient-updates. The fit commands do not write technology tables.
+The implemented flow prepares four pattern families, runs FasterCap, preserves typed evidence, qualifies numerical refinement, and fits finite-length, rectangular-overlap, substrate, sidewall and directional-fringe models. Saved studies can be reused after empirical coefficient updates when the physical stack and the fit-specific inputs remain compatible. For `fit-fringe`, the fixed overlap value is an additional input that must agree across the saved technology snapshots; see @sec-calibration-coefficient-updates. The fit commands do not write technology tables.
 
-Further work is needed to fit the remaining substrate parameter set, provide additional calibration solver backends, and apply reviewed coefficients with their validity range and provenance. Reference results also need independent physical checks before they justify replacing shipped process data. The following chapter explains the qualification gates and how to interpret incomplete evidence.
+Further work is needed to qualify complete per-layer studies, provide additional calibration solver backends, and apply reviewed coefficients with their validity range and provenance. Reference results also need independent physical checks before they justify replacing shipped process data. The following chapter explains the qualification gates and how to interpret incomplete evidence.
