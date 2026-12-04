@@ -48,7 +48,7 @@
 <text x="805" y="232" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">PEX25D geometry + scenes</text>
 <text x="805" y="256" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Technology snapshot</text>
 <text x="805" y="350" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Run manifest + logs</text>
-<text x="805" y="374" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Raw Maxwell matrices</text>
+<text x="805" y="374" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Native solver outputs</text>
 <text x="875" y="449" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">collect</text>
 <text x="875" y="473" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">from saved runs</text>
 <text x="805" y="560" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="18" fill="#222222">Collection</text>
