@@ -193,7 +193,7 @@ DIELECTRIC_BACKGROUND <name> PERMITTIVITY <k>
 
 `DIELECTRIC_SIMPLE` occupies a band across the whole XY plane, from the **bottom face of `below` to the bottom face of `above`**. This differs from `VIA CONNECTS`, which starts at the lower profile's *top*. `BETWEEN` determines the band's geometry; `WRAPS` determines its precedence. A simple fill must wrap the outermost film anchored on its lower object, or the lower object itself if it has no film.
 
-`DIELECTRIC_CONFORMAL` grows from the surface of the profile it wraps:
+`DIELECTRIC_CONFORMAL` may wrap a `METAL`, `VIA`, `GROUND_PLANE` or another conformal film. It grows from the surface of that profile:
 
 | Thickness | Meaning |
 |:--|:--|
@@ -202,6 +202,8 @@ DIELECTRIC_BACKGROUND <name> PERMITTIVITY <k>
 | `THICKNESS_ON_FIELD` | Total field extent measured upward from the bottom of the root conductor or ground plane; zero leaves no field film |
 
 Top and side thicknesses are incremental along a `WRAPS` chain. Field extents are cumulative from the root bottom and are not added along the chain; @sec-corner-physical-coatings illustrates the difference. If one film extends 0.006 µm beside a metal and the next extends 0.0431 µm beside that film, the outer extent is 0.0491 µm beyond the metal. A sidewall film is expressed by a conformal record with zero field thickness; there is no separate `DIELECTRIC_SIDEWALL` record.
+
+Where the field extent of a film reaches above its top over the root, the film reaches that height beside the root as well. A conformal film cannot wrap a `DIELECTRIC_SIMPLE` band, since a band has neither side faces nor a field to grow from. Validation and resolution reject this relation with `PEX25D-E0218`, including when the thicknesses are zero.
 
 Profiles describe grown solids containing the wrapped object, rather than pre-subtracted shells. Material occupancy determines the visible material:
 
@@ -543,7 +545,7 @@ pex25d export two_nets.pex25d --to stl --out-dir solver/stl
 
 File input is resolved automatically. Export generates meshes and input files, **without running the solver or producing a capacitance matrix**. The solver executable is needed when those files are subsequently solved. `kpex extract` is the separate integrated flow for running engines from a layout.
 
-Exporter options are passed with `--option NAME=VALUE`, which can be repeated (since `klayout-pex` 0.6.3). VALUE is read as JSON where it parses (`10`, `1e-9`, `true`), otherwise as text. For FasterCap and FastCap2, `--stl`, `--field-margin`, `--delaunay-amax`, `--delaunay-b`, and `--geo-check` are shorthands for their options. The default lateral field margin is 8 µm when the scene has no explicit or margin-derived domain.
+Exporter options are passed with `--option NAME=VALUE`, which can be repeated (since `klayout-pex` 0.6.3). VALUE is read as JSON where it parses (`10`, `1e-9`, `true`), otherwise as text. For FasterCap and FastCap2, `--stl`, `--field-margin`, `--delaunay-amax`, `--delaunay-b`, and `--geo-check` are shorthands for their options. The default lateral field margin is 8 µm when the scene has no explicit or margin-derived domain. The margin is rounded up to whole grid units.
 
 The built-in exporters write capacitance input. They do not extract a resistance network from `SHEET`, `PER_CUT`, or terminal records. The separate Elmer and Palace packages for this KPEX release are [`kpex-plugin-elmer`](https://github.com/iic-jku/kpex-plugin-elmer) and [`kpex-plugin-palace`](https://github.com/iic-jku/kpex-plugin-palace), starting with their `0.3.0` releases.
 

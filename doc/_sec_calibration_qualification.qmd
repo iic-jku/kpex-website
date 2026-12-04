@@ -27,7 +27,9 @@ A single field solve yields a capacitance matrix for one mesh, one numerical tol
 
 : Three required series and an optional adaptive-mesh series around a common reference. Each needs at least three distinct runs. The initial-mesh series needs increasing input panel counts. The optional adaptive-mesh series checks the final refined panel counts separately. {#tbl-calibration-qualification-axes tbl-colwidths="[22,36,42]"}
 
-These controls describe the currently implemented FasterCap backend. Use manual FasterCap mode throughout. Automatic refinement couples solver and mesh effects, which prevents the series from isolating either effect.
+This table uses the FasterCap controls. Use manual FasterCap mode throughout. Automatic refinement couples solver and mesh effects, which prevents the series from isolating either effect.
+
+For the development FEM backends, use `INITIAL_MESH_SIZE` instead of `INITIAL_MESH_MAX_AREA`. Decrease the mesh-length scale at fixed polynomial order and fixed edge-to-maximum size ratio; the recorded tetrahedron count must increase. Keep a separate `LINEAR_SOLVER_TOLERANCE` series and a `DOMAIN_MARGIN` series. Do not mix solver implementations or exterior boundary conditions within one qualification case. Backend-specific controls are described in @sec-calibration-palace and @sec-calibration-kqcircuits.
 
 ## Studying One Plate Pattern {#sec-calibration-qualification-example}
 
@@ -129,7 +131,7 @@ Run manifests, collected matrices and qualification reports use common protobuf 
 
 The payload is parsed against its protobuf schema and checked against the selected solver. An unknown type, unknown option or invalid value is an error. Panel counts retain their meaning as boundary panels in the FasterCap statistics. Missing counts stay absent, including when a saved run lacks the relevant statistics block. A count of zero remains distinguishable from a missing count.
 
-The common qualification code checks physical consistency and entry-wise capacitance changes. The backend checks how its numerical settings and mesh evidence establish an independent refinement series. The current `calibrate solve` command still supports FasterCap only. The shared schemas do not add a Palace or Elmer calibration runner.
+The common qualification code checks physical consistency and entry-wise capacitance changes. The backend checks how its numerical settings and mesh evidence establish an independent refinement series. FasterCap is built in. The development Palace runner and the pending KQCircuits/Elmer runner are described in @sec-calibration-palace and @sec-calibration-kqcircuits.
 
 ## Reusing Solver Evidence {#sec-calibration-saved-studies}
 
@@ -139,7 +141,27 @@ All calibration artifacts use one current protobuf schema per message. The initi
 
 ## Reading the Qualification Report {#sec-calibration-qualification-report}
 
-The report checks reciprocity ($C_{ij}=C_{ji}$), Maxwell matrix signs, nonnegative charge-row sums and nonnegative electrostatic energy within the declared tolerances. It retains separate diagnostics for the native matrix and the grounded principal submatrix. It records but does not correct asymmetry. In charge-row convention, $Q_i=\sum_j C_{ij}V_j$, so a capacitance to the exterior reference can make the row sum positive.
+The report checks Maxwell matrix signs and nonnegative electrostatic energy within the declared tolerances. It retains separate diagnostics for each evaluation's native matrix and grounded principal submatrix. It records but does not correct asymmetry. The physical outer boundary and the retained conductor selection are separate properties:
+
+| Outer boundary | Meaning | Charge-row sum of the complete matrix |
+| :--- | :--- | :--- |
+| `OPEN_DOMAIN` | Potential tends to zero at infinity | Nonnegative; exterior coupling can make it positive |
+| `GROUND` | Finite outer boundary held at zero potential | Nonnegative; coupling to that boundary can make it positive |
+| `ZERO_NORMAL_FLUX` | Finite outer boundary with zero normal electric displacement | Zero within the declared tolerance |
+
+: Boundary conditions recorded with the matrix. After removing explicitly grounded conductors, the retained principal submatrix can have positive row sums in all three cases. {#tbl-calibration-matrix-boundaries tbl-colwidths="[23,37,40]"}
+
+### Independent Capacitance Evaluations {#sec-calibration-capacitance-evaluations}
+
+The `derivation` records how the entries were obtained:
+
+- `SURFACE_CHARGE` records directed charge responses to conductor excitations, allowing an independent reciprocity check of $C_{ij}$ and $C_{ji}$
+- `FIELD_ENERGY` records capacitances obtained from field energy; symmetry imposed by that construction is reported as `SYMMETRIC_BY_CONSTRUCTION`, with no independently measured reciprocity error
+- `DISCRETE_REACTION` records directed conductor charges from the assembled finite-element equations. Its unsymmetrized entries preserve a reciprocity diagnostic, but do not constitute an independent integration of the surface field
+
+Under the current KPEX qualification policy, field-energy or discrete-reaction evidence requires a matching independent surface-charge evaluation. This is an acceptance rule of this workflow, not a claim that field-energy or reaction methods are intrinsically invalid. It checks both evaluations physically, compares their entries within the declared capacitance budget and follows each separately through numerical refinement. Neither averaging the two evaluations nor symmetrizing the charge matrix replaces these checks. Fitting uses the selected `primary_derivation`, including that same derivation's refinement changes.
+
+These distinctions follow the energy and surface-flux formulations documented in the [Palace electrostatic reference](https://awslabs.github.io/palace/stable/reference/#electrostatic-simulations), [boundary conditions](https://awslabs.github.io/palace/stable/guide/boundaries/) and [boundary postprocessing](https://awslabs.github.io/palace/stable/guide/postprocessing/#boundary-postprocessing). The execution backends and their available derivations are described in @sec-calibration-palace and @sec-calibration-kqcircuits.
 
 The study declares an absolute floor $a$ in farads and a relative tolerance $r$. For each entry, the budget is $\max(a,r|C_{ij}^{\mathrm{ref}}|)$. Both of the two most recent changes must meet that budget in every tracked entry: all grounded-matrix entries and both directions of any explicitly selected native pairs. A reference entry at or below the absolute floor is marked unresolved.
 
@@ -171,7 +193,7 @@ Opening the sides gives the field room to spread around the plate perimeter. Tha
 
 For a realistic stack, compare independent solution methods with matched material properties, terminal voltages and outer-boundary conditions. Check mesh and domain convergence in each solver. On the coated plate example, Palace and Elmer agreed on the `A` ↔ `B` coupling on the same linear tetrahedral mesh. Refining the mesh at the same domain size moved both results from about 640 aF to 512 aF. Higher-order Palace elements changed the last two results from about 487 aF to 482 aF. The comparison shows why agreement on a single mesh gives less evidence than agreement after independent refinement.
 
-Palace's standard capacitance matrix is symmetric by its energy construction. The independently integrated surface charges showed a maximum reciprocity discrepancy of 397 aF on the coarse linear mesh and 84 aF on the refined quadratic mesh. Elmer's capacitance output also enforces symmetry. Compare mesh convergence, boundary sensitivity and a known reference value in addition to the matrix's symmetry. [Palace electrostatics](https://awslabs.github.io/palace/stable/reference/#electrostatic-simulations) · [Elmer electrostatics implementation](https://github.com/ElmerCSC/elmerfem/blob/devel/fem/src/modules/StatElecSolve.F90)
+Palace's standard capacitance matrix is symmetric by its energy construction. The independently integrated surface charges showed a maximum reciprocity discrepancy of 397 aF on the coarse linear mesh and 84 aF on the refined quadratic mesh. The Elmer export used for that comparison enforced symmetry. The pending KQCircuits calibration backend instead retains unsymmetrized discrete-reaction entries; those entries still do not provide an independent surface-field integral. Compare mesh convergence, boundary sensitivity and a known reference value in addition to the matrix's symmetry. [Palace electrostatics](https://awslabs.github.io/palace/stable/reference/#electrostatic-simulations) · [Elmer electrostatics implementation](https://github.com/ElmerCSC/elmerfem/blob/devel/fem/src/modules/StatElecSolve.F90)
 
 ## Extending Fits After Coefficient Updates {#sec-calibration-coefficient-updates}
 

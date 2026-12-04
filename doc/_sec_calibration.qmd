@@ -20,7 +20,7 @@ Calibration compares a compact capacitance model with a set of deliberately simp
 
 ## Following the Calibration Flow {#sec-calibration-flow}
 
-@fig-calibration-flow follows the data from a pattern specification to a candidate fit. Every command starts with `kpex calibrate`. The subcommands shown are implemented. Reviewing and applying coefficients to a technology remains a separate step; there is no command that automatically installs a fitted table.
+@fig-calibration-flow follows the data from a pattern specification to a candidate fit. Every command starts with `kpex calibrate`. The subcommands shown are implemented. The optional `makefile` command packages these steps as repeatable targets; see @sec-calibration-make-workflow. Reviewing and applying coefficients to a technology remains a separate step; there is no command that automatically installs a fitted table.
 
 ![Calibration data flow.^[Color Legend: ([**commands**]{.figure-legend color="6c8ebf"}, [**user inputs**]{.figure-legend color="b8a600"}, [**saved evidence**]{.figure-legend color="82b366"}, [**review step**]{.figure-legend color="d79b00"}).] `solve` saves runs and collects their results. `collect` reconstructs a collection from saved runs without launching the solver. Fitting re-reads the study and its qualification evidence.](figures/calibration-flow.svg){#fig-calibration-flow width=95% fig-pos="H"}
 
@@ -28,6 +28,7 @@ Calibration compares a compact capacitance model with a set of deliberately simp
 
 | Subcommand | Reads | Writes |
 | :--- | :--- | :--- |
+| `makefile` | Workflow specification | Makefile and typed inputs; no solves |
 | `prepare` | Pattern specification and nominal technology | `manifest.json`, finite geometry, resolved scenes and technology snapshot |
 | `solve` | Preparation `manifest.json` and solver controls | Run `manifest.json`, exported inputs, logs, checkpoints and `collection/collection.pb.json` |
 | `collect` | Run `manifest.json` and saved evidence | A fresh `collection.pb.json` without another solve |
@@ -102,6 +103,40 @@ For an overlap study, use `fit-overlap` with the same argument names and a disti
 
 The numerical settings above illustrate the interface. Choose and qualify settings for the actual pattern. `--jobs 1` limits concurrency and the timeout limits elapsed solve time; neither is a hard memory limit. Use a verified external container memory limit when running expensive refinements. The documented SKY130 studies used one solve at a time under a 5 GiB hard limit with swap disabled.
 
+### Repeating a Study with Make {#sec-calibration-make-workflow}
+
+The `makefile` command turns a `CalibrationWorkflowSpecification` into a repeatable study directory. It writes an editable Makefile and typed inputs without preparing geometry or launching a solver. The [four-length example](https://github.com/iic-jku/kpex/tree/main/examples/calibration/length) describes a `sky130A` `met1` experiment: three lengths train the fit and the fourth checks its prediction.
+
+```bash
+kpex calibrate makefile \
+  --specification examples/calibration/length/workflow.pb.json \
+  --out-dir study
+cd study
+make prepare
+make all
+```
+
+The workflow specification declares the pattern set, named solver runs, qualification cases and tolerances, a fitting method and its residual budget. Solver controls use the backend's protobuf message. Run IDs become targets such as `solve-reference`; collection paths and hashes are assembled from the resulting evidence. The selected fit can be `fit-length`, `fit-overlap`, `fit-substrate`, `fit-sidewall` or `fit-fringe`.
+
+`all` prepares the patterns, solves the independent refinement runs, collects their results, qualifies the study and runs the selected fitting command (`fit-length` in this example). It stops if any stage fails. The generated workflow runs one solve at a time, even with `make -j`, and verifies a hard process-tree memory limit no larger than the declared limit, with swap disabled, before solving. The example declares 5 GiB. It requires GNU Make and a POSIX shell; the enclosing container must already exist. Preparation and offline analysis can run outside that container.
+
+Individual targets let you work on one step:
+
+- `make solve-reference` runs only the reference experiment and its preparation
+- `make collect-reference` reconstructs one collection from saved runs
+- `make collect`, `make study`, `make qualify` and `make fit` run the corresponding offline stages and their prerequisites, without starting a solver
+- `make -n all` shows the command sequence without executing it
+
+Successful stages have checksum stamps. Repeating a command checks its saved inputs and outputs, then skips completed work. Changes to geometry or solver controls belong in the specification; regenerate into a new directory. Changes to the generated recipes or nominal technology require a new `OUT` directory. Failed or interrupted outputs are retained, and must be archived before retrying that stage in the same directory.
+
+Field solves and analyses have separate output locations. A changed fit budget can reuse the saved solves while retaining the earlier reports:
+
+```bash
+make REPORT=budget-20af RESIDUAL_BUDGET_F=2e-17 fit
+```
+
+This writes a new analysis beneath `output/baseline/analysis/budget-20af`. Changing an acceptance budget changes the test applied to the evidence; it does not improve the field-solver result. The example fits the finite-length model at one gap and does not install a new sidewall coefficient or separation offset in the technology.
+
 ### Preserving Typed Evidence {#sec-calibration-flow-evidence}
 
 Pattern inputs and saved manifests, collections, qualification reports and fit reports have protobuf schemas. JSON is their readable serialization. Schema parsing rejects unknown fields, while separate semantic checks enforce physical dimensions, references and supported settings.
@@ -110,7 +145,161 @@ Pattern inputs and saved manifests, collections, qualification reports and fit r
 
 `CalibrationQualificationStudy` links collections into independent refinement series. The report has type `CalibrationQualificationReport`. The fit commands consume both the study and that report. They verify saved evidence and recompute qualification before fitting.
 
-Common schemas describe solver-independent quantities. Backend-specific controls and statistics are typed protobuf payloads. The current execution backend is FasterCap. A Palace or Elmer export is not yet a `calibrate solve` backend.
+Common schemas describe solver-independent quantities. A collected case preserves one or more `CapacitanceEvaluation` records and explicitly selects its `primary_derivation`. Each evaluation retains its native matrix, grounded principal submatrix and the hashes of the raw artifacts used to obtain them. Backend-specific controls and statistics remain typed protobuf payloads. FasterCap is built in; installed calibration plugins add execution backends. Writing a solver input deck and executing a calibration study are separate operations.
+
+The run declares its output artifacts before execution. Collection reads those named files without scanning the output directory. A missing required output makes a successful process result invalid; a failed or interrupted run retains any available declared evidence. Recollection needs the saved files and the backend's parser, but does not launch a solver or require its executable.
+
+### Palace Calibration {#sec-calibration-palace}
+
+The development backend targets `kpex` `0.14.0` and `kpex-plugin-palace` `0.4.0`. It is not included in the released `kpex` `0.13.0` calibration interface.
+
+Select `palace` with the same `solve`, `collect` and `qualify` commands. Palace builds a finite-element volume mesh; FasterCap uses boundary panels. Both retain native numerical evidence, but their exterior boundary conditions and matrix derivations differ.
+
+Palace controls are defined by the plugin's `CalibrationControls` protobuf message. A complete controls file can contain:
+
+```json
+{
+  "mesh_size_edge_um": 1,
+  "mesh_size_max_um": 4,
+  "mesh_scale": 1,
+  "polynomial_order": 1,
+  "outer_boundary": "ZERO_NORMAL_FLUX",
+  "linear_solver_tolerance": 1e-8,
+  "linear_solver_max_iterations": 200
+}
+```
+
+Save this as `palace-controls.pb.json`, then run:
+
+```bash
+kpex calibrate solve \
+  --manifest patterns/manifest.json \
+  --solver palace \
+  --solver-options palace-controls.pb.json \
+  --jobs 1 --threads-per-job 1 \
+  --solver-timeout-seconds 600 \
+  --out-dir palace-run
+
+kpex calibrate collect \
+  --manifest palace-run/manifest.json \
+  --out-dir palace-collected
+```
+
+Use `--solver-exe PATH` when the selected executable is not on `PATH`. Saved collection requires the plugin but does not launch Palace or generate a mesh. Run field solves inside the verified memory limit with swap disabled; `--jobs` and `--threads-per-job` do not impose a memory limit.
+
+| Control | Meaning |
+| :--- | :--- |
+| `mesh_size_edge_um` | Initial element size at conductor edges, in µm |
+| `mesh_size_max_um` | Initial maximum element size, in µm |
+| `mesh_scale` | Positive multiplier applied to both mesh lengths |
+| `polynomial_order` | Finite-element polynomial order |
+| `outer_boundary` | `GROUND` fixes the exterior box at zero potential; `ZERO_NORMAL_FLUX` prevents electric flux through it |
+| `linear_solver_tolerance` | Relative stopping tolerance for the linear system |
+| `linear_solver_max_iterations` | Maximum linear-solver iterations |
+
+: Palace controls. {#tbl-calibration-palace-controls tbl-colwidths="[38,62]"}
+
+#### Matrix Derivation {#sec-calibration-palace-derivation}
+
+Palace's primary matrix comes from field energy. Its symmetry is imposed by the computation and is not an independent reciprocity test [@calibration-palace]. KPEX records it as `FIELD_ENERGY`.
+
+For single rectangular conductor prisms, KPEX also requests electric flux through each conductor surface with an explicit outward orientation. Dividing the recorded charge by the recorded excitation voltage gives the directed `SURFACE_CHARGE` matrix. The voltage is read from the solver output, rather than assumed to be 1 V. No averaging or sign repair is applied.
+
+- Qualification compares the two derivations when both are available
+- Surface-charge reciprocity uses independently retained matrix directions
+- Geometry without a verified flux orientation retains only the energy result; it cannot pass qualification without surface-charge evidence
+- Neither `GROUND` nor `ZERO_NORMAL_FLUX` represents an infinite exterior domain
+
+#### Refinement Studies {#sec-calibration-palace-refinement}
+
+Vary one control at a time:
+
+- `LINEAR_SOLVER_TOLERANCE`: decrease `linear_solver_tolerance`, retaining the exact mesh and terminal mapping
+- `INITIAL_MESH_SIZE`: decrease `mesh_scale` (reported as edge length in µm), retaining the edge-to-maximum size ratio and polynomial order; the recorded tetrahedron count must increase
+- `DOMAIN_MARGIN`: enlarge the physical domain, retaining the numerical controls and exterior boundary condition
+
+The mesh-size axis is distinct from FasterCap's initial triangle-area axis. A tolerance or mesh setting from one solver is not interchangeable with another solver's value. A numerically stable Palace study still requires physical review before its fitted coefficients replace technology data.
+
+Generated Makefile workflows use the same typed plugin controls. Each named run receives its own options file, included in the workflow's input hashes. `make SOLVER_EXE=/path/to/palace all` selects a particular executable; changes to the recorded workflow inputs require a new output directory.
+
+### KQCircuits/Elmer Calibration {#sec-calibration-kqcircuits}
+
+The KQCircuits calibration backend is pending review. Its development versions target `kpex` `0.14.0` and `kpex-plugin-kqcircuits` `0.4.0`; installing the released plugin does not yet provide this runner.
+
+The `kpex-plugin-kqcircuits` backend prepares a volume mesh through KQCircuits and Gmsh, then runs Elmer. Select `kqcircuits` with the usual `solve` and `collect` commands:
+
+```bash
+kpex calibrate solve \
+  --manifest patterns/manifest.json \
+  --solver kqcircuits \
+  --solver-options kqcircuits-controls.pb.json \
+  --jobs 1 --threads-per-job 1 \
+  --solver-timeout-seconds 900 \
+  --out-dir kqcircuits-run
+
+kpex calibrate collect \
+  --manifest kqcircuits-run/manifest.json \
+  --out-dir kqcircuits-collected
+```
+
+The controls file uses the plugin's `CalibrationControls` protobuf message:
+
+```json
+{
+  "mesh_size_sidewall_um": 0.6,
+  "mesh_size_max_um": 3.0,
+  "mesh_scale": 1.0,
+  "polynomial_order": 2,
+  "outer_boundary": "ZERO_NORMAL_FLUX",
+  "linear_solver_tolerance": 1e-8,
+  "linear_solver_max_iterations": 500
+}
+```
+
+The backend needs KQCircuits `4.9.20` or later, Gmsh, `ElmerGrid` and `ElmerSolver` for execution. `KQCIRCUITS_PYTHON` can select a separate Python environment for KQCircuits. Saved collection requires the plugin, but none of those native tools.
+
+| Control | Meaning |
+| :--- | :--- |
+| `mesh_size_sidewall_um` | Element size at conductor–dielectric sidewall contacts, in µm |
+| `mesh_size_max_um` | Maximum element size away from those contacts, in µm |
+| `mesh_scale` | Multiplier applied to both lengths, retaining their ratio |
+| `polynomial_order` | Finite-element order: `1`, `2` or `3` |
+| `outer_boundary` | `ZERO_NORMAL_FLUX`: no electric flux through the finite exterior box |
+| `linear_solver_tolerance` | Relative stopping tolerance for Elmer's linear solver |
+| `linear_solver_max_iterations` | Maximum linear-solver iterations before failure |
+
+: KQCircuits/Elmer calibration controls. {#tbl-calibration-kqcircuits-controls tbl-colwidths="[38,62]"}
+
+Each run uses one non-adaptive mesh. Mesh refinement varies `mesh_scale` while preserving the size ratio and polynomial order. Linear-tolerance refinement keeps the exact mesh and other controls unchanged. Domain-margin refinement enlarges the prepared scene independently. Use the same verified hard memory limit and disabled swap during meshing and solving; the CLI timeout does not impose a memory limit.
+
+#### Interpreting Elmer's Matrix {#sec-calibration-kqcircuits-matrix}
+
+Every conductor, including the reference conductor, receives its own unit-voltage excitation. Elmer returns lumped coefficients with one excitation per row. KPEX retains the unsymmetrized values and converts them to Maxwell coefficients:
+
+$$
+C^{\mathrm{exc}}_{ij}=-L_{ij}\quad(i\ne j),
+\qquad
+C^{\mathrm{exc}}_{ii}=\sum_k L_{ik}.
+$$
+
+Here $L$ is the native lumped matrix and $C^{\mathrm{exc}}$ uses excitation rows. The saved matrix records that axis convention explicitly. The diagonal of $L$ represents residual coupling to the exterior reference. For a complete set of conductors in a zero-flux domain it should approach zero; small signed numerical residues are retained.
+
+For example, pair capacitances of 2 fF between `A` and `B`, 1 fF between `A` and `subs`, and 3 fF between `B` and `subs` give:
+
+$$
+L=\begin{bmatrix}0&2&1\\2&0&3\\1&3&0\end{bmatrix}\mathrm{fF},
+\qquad
+C^{\mathrm{exc}}=\begin{bmatrix}3&-2&-1\\-2&5&-3\\-1&-3&4\end{bmatrix}\mathrm{fF}.
+$$
+
+Grounding `subs` selects the upper-left principal submatrix. It preserves the 3 fF and 5 fF diagonal values, including each signal's coupling to the substrate.
+
+KPEX records this derivation as `DISCRETE_REACTION`: conductor charge is obtained from the reactions of the assembled finite-element equations.^[Elmer's [Solver Manual](https://ftp.csc.fi/pub/files/index/elmer/doc/ElmerSolverManual.pdf), section on constraint modes and lumped fluxes, describes this calculation. The native storage and coefficient conversion are implemented by `StoreLumpedFluxes` and `FinalizeLumpedMatrix` in [Elmer's solver utilities](https://github.com/ElmerCSC/elmerfem/blob/release-26.2/fem/src/SolverUtils.F90).]
+
+- Unsymmetrized directions expose incomplete linear convergence and preserve the original evidence
+- Agreement with a field-energy matrix does not independently validate surface-field integration: both derive from the same discrete equations
+- Reaction-only evidence can be collected and compared across refinements, but cannot qualify an accepted coefficient fit
+- Qualification additionally requires independent `SURFACE_CHARGE` evidence; the initial KQCircuits backend does not yet provide it
 
 ## Understanding Numerical Refinement {#sec-calibration-numerical-terms}
 
@@ -456,6 +645,6 @@ A calculable rejected candidate retains its coefficients, samples, diagnostics a
 
 ## What Is Available and What Remains {#sec-calibration-current-scope}
 
-The implemented flow prepares four pattern families, runs FasterCap, preserves typed evidence, qualifies numerical refinement, and fits finite-length, rectangular-overlap, substrate, sidewall and directional-fringe models. Saved studies can be reused after empirical coefficient updates when the physical stack and the fit-specific inputs remain compatible. For `fit-fringe`, the fixed overlap value is an additional input that must agree across the saved technology snapshots; see @sec-calibration-coefficient-updates. The fit commands do not write technology tables.
+The flow generates repeatable Makefile workflows, prepares four pattern families, preserves typed solver evidence, qualifies numerical refinement, and fits finite-length, rectangular-overlap, substrate, sidewall and directional-fringe models. Saved studies can be reused after empirical coefficient updates when the physical stack and the fit-specific inputs remain compatible. For `fit-fringe`, the fixed overlap value is an additional input that must agree across the saved technology snapshots; see @sec-calibration-coefficient-updates. The fit commands do not write technology tables.
 
-Further work is needed to qualify complete per-layer studies, provide additional calibration solver backends, and apply reviewed coefficients with their validity range and provenance. Reference results also need independent physical checks before they justify replacing shipped process data. The following chapter explains the qualification gates and how to interpret incomplete evidence.
+FasterCap provides the built-in execution backend. The development Palace backend and the pending KQCircuits/Elmer backend extend execution and collection, but their results remain subject to the same qualification gates. Further work is needed to qualify complete per-layer studies and apply reviewed coefficients with their validity range and provenance. Reference results also need independent physical checks before they justify replacing shipped process data. The following chapter explains the qualification gates and how to interpret incomplete evidence.

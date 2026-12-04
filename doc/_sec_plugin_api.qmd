@@ -22,7 +22,7 @@ limitations under the License.
 
 ### PEX25D Importers and Exporters {#sec-plugin-api-importers-exporters}
 
-Currently, there are two extension points, both built around the PEX25D format (see @sec-pex25d):
+The importer and exporter extension points are built around the PEX25D format (see @sec-pex25d):
 
 | Extension Point | PEX25D Importer | PEX25D Exporter |
 |:--------------------|:------------------------------|:------------------------------|
@@ -34,7 +34,7 @@ Currently, there are two extension points, both built around the PEX25D format (
 | Built-In Plugins | `openrcx-uf` (stub) | `fastercap`, `fastcap2`, `stl` |
 | Maintained External Plugins | none yet | `elmer`, `palace`, `gmsh` (see @sec-plugin-api-fem) |
 
-Running the solver and reading its results back into `kpex extract` is not part of the plugin API yet, this is planned for a future version.
+Calibration backends can run a solver and collect saved results through `kpex calibrate`; see @sec-plugin-api-calibration. Importing those results into `kpex extract` remains a separate integration step.
 
 ::: {.callout-caution}
 The plugin API `v1` is provisional: it is currently tested together with colleagues, and may still change until it is declared stable. Afterwards, breaking changes will get a new version `v2`, with their own entry point groups.
@@ -75,6 +75,39 @@ pex25d export cell.pex25d --to palace --out-dir deck \
 | `2` | Unknown plugin, invalid option, or the plugin rejected its input |
 | `3` | The plugin does not implement the requested feature yet |
 | `4` | Unexpected plugin failure (`--log-level debug` shows the traceback) |
+
+### Calibration Backends {#sec-plugin-api-calibration}
+
+An exporter writes solver inputs. A calibration backend also identifies the executable, declares its expected outputs and reads those outputs into typed capacitance results. The host owns process execution, cancellation, timeouts, thread settings and evidence snapshots. FasterCap is built in. The development Palace backend and pending KQCircuits/Elmer backend are described in @sec-calibration-palace and @sec-calibration-kqcircuits, including their release availability and qualification limits.
+
+Factories implement `CalibrationBackend` from `kpex.plugin_api.v1.calibration` and register under `kpex.calibration_backends.v1`. The factory must load without launching the solver or importing its mesh generator. This keeps offline `collect` and `qualify` usable when only the plugin and saved evidence are available.
+
+| Responsibility | Backend contract |
+| :--- | :--- |
+| Selection | Discover metadata lazily; accept a plain name or an unambiguous `distribution:name` selector |
+| Controls | Validate protobuf-defined solver controls before preparation; retain their physical units and numerical meaning |
+| Preparation | Return every written input path and declare expected output paths, roles and whether each output is required |
+| Execution | Identify and hash the actual executable; supply arguments to the shared process runner |
+| Collection | Preserve native matrix directions, conductor identities, units, boundary conditions and derivation methods |
+| Verification | Check saved results against the original numerical reports and input artifacts |
+| Refinement | Declare supported axes, unchanged controls, evidence that must remain identical and the meaning of coarse-to-fine order |
+
+: Responsibilities of a calibration backend. {#tbl-plugin-calibration-contract tbl-colwidths="[22,78]"}
+
+The shared schemas retain backend controls and statistics as protobuf `Any` payloads. Register each plugin-owned payload under `kpex.protobuf_messages.v1`, using its complete protobuf message name as the entry-point name and its generated Python message class as the target. For example:
+
+```toml
+[project.entry-points."kpex.calibration_backends.v1"]
+palace = "klayout_pex_plugins.palace.calibration:create_calibration_backend"
+
+[project.entry-points."kpex.protobuf_messages.v1"]
+"kpex.palace.CalibrationControls" = """\
+klayout_pex_plugins.palace.protobuf.calibration_pb2:CalibrationControls"""
+```
+
+Saved protobuf JSON loads only the encountered payload types. Missing or ambiguous schema providers, unknown fields and invalid values are errors. Loading the schema must not import optional meshing libraries.
+
+Use `CalibrationError` for invalid controls or saved evidence. Unsupported operations must fail explicitly. A backend must not repair matrix signs, average directed entries or replace failed measurements with inferred values. Field-energy symmetry and independently measured surface-charge reciprocity carry different evidence and must remain distinguishable.
 
 ### Writing a Plugin {#sec-plugin-api-writing}
 
@@ -191,6 +224,55 @@ reference_region = retained_ground_region(
 `ground_body` and `conductor_body` return an `ElectricalBody`. Its `BodyKind` distinguishes a named net (`NET`) from an independent floating body (`FLOATING_BODY`). The identity does not depend on label spelling. `retained_ground_region` subtracts the union of openings while preserving their islands. `write_solver_body_map` writes the label mapping when disambiguation is needed.
 
 The geometry helpers use `KLayout` regions when called. Importing the public helper names does not load that optional geometry backend, so plugin discovery can remain independent of it.
+
+#### Build Scene Solids {#sec-plugin-api-scene-solids}
+
+`scene_solids` builds the solids of a resolved scene by the geometry rules of the built-in exporters, including the length unit, the field of a scene without a domain and the growth of conformal films:
+
+```python
+from kpex.plugin_api.v1 import scene_solids
+
+solids = scene_solids(scene, field_margin_um=8.0)
+for solid in solids.solids:
+    for prism in solid.prisms:
+        # prism.region: KLayout region in grid units
+        zlow_um = float(prism.zlow * solids.grid_um)
+        zhigh_um = float(prism.zhigh * solids.grid_um)
+```
+
+The returned `SceneSolids` holds:
+
+- `grid_um`: the length of one grid unit in µm, an exact `Fraction` of the grid and the length unit (see @sec-pex25d-units)
+- `field`: the lateral extent of the ground plane, the simple bands and the films on the field, in grid units
+  - with `DOMAIN_BOX` or `DOMAIN_MARGIN`, the XY extent of the domain box
+  - otherwise, the finite geometry grown by `field_margin_um` on each side, rounded up to whole grid units
+- `solids`: one `SceneSolid` for the ground plane, for each conductor on each layer, and for each dielectric
+
+Each `SceneSolid` has:
+
+- `kind` (`SolidKind.GROUND_PLANE`, `CONDUCTOR` or `DIELECTRIC`) and `name`
+- `prisms`: `ScenePrism`s, each a region extruded from `zlow` to `zhigh`, in grid units
+- `body`: the `ElectricalBody` of the ground plane or conductor
+- `conductor` and `conductor_region`: the conductor and its geometry on one layer, with the accounting identities
+- `dielectric`: the resolved dielectric, with its permittivity
+
+The solids are grown, so the occupancy rule of @sec-pex25d-dielectrics still applies:
+
+- Solids of different profiles overlap. They are listed by precedence: the ground plane, the conductors, then the dielectrics by ascending wrap depth
+- The first solid claiming a point occupies it, and the background fills what no solid claims
+- The prisms of one solid do not overlap, and each has a volume
+- The regions lie within `field`. The z extents are not cut, so the exporter chooses the vertical extent of its domain
+
+A conformal film grows from the root of its `WRAPS` chain by the summed `THICKNESS_OVER_WRAPPED` and `THICKNESS_BESIDE_WRAPPED` of the chain. The root's footprint is sized once by the summed lateral offset. For Manhattan edges, this equals growing by each film in turn. At acute corners, which `KLayout` bevels, the two differ.
+
+`scene_solids` raises `ExportError` for:
+
+- a scene with neither a domain nor finite geometry
+- a length unit other than `um`, `nm` and `m`, or a grid that is not positive
+- a negative or non-finite `field_margin_um`
+- a conformal film that wraps a `DIELECTRIC_SIMPLE` band
+
+Without `KLayout`, it raises `ExporterUnavailable`.
 
 #### Capacitance Accounting {#sec-plugin-api-capacitance-accounting}
 

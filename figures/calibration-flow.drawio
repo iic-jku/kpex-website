@@ -23,7 +23,7 @@
         <mxCell id="scenes" value="Preparation manifest&#10;PEX25D geometry + scenes&#10;Technology snapshot" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#d5e8d4;strokeColor=#82b366;fontFamily=Helvetica;fontSize=18;" parent="1" vertex="1">
           <mxGeometry as="geometry" x="650" y="180" width="310" height="92" />
         </mxCell>
-        <mxCell id="run" value="Run manifest + logs&#10;Raw Maxwell matrices" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#d5e8d4;strokeColor=#82b366;fontFamily=Helvetica;fontSize=18;" parent="1" vertex="1">
+        <mxCell id="run" value="Run manifest + logs&#10;Native solver outputs" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#d5e8d4;strokeColor=#82b366;fontFamily=Helvetica;fontSize=18;" parent="1" vertex="1">
           <mxGeometry as="geometry" x="650" y="320" width="310" height="72" />
         </mxCell>
         <mxCell id="collect" value="collect&#10;from saved runs" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontFamily=Helvetica;fontSize=18;" parent="1" vertex="1">
