@@ -71,7 +71,7 @@ Removing the shapes is the simple approach, but it changes what is outside them,
 
 ![The plate `P` is left to a model, the wires `A`, `B` and `N` are not. Removing `P` couples `A` to `B` through the hole, and takes its load from all of them. `KPEX` keeps `P` in the field model, and leaves out only what the model has.](figures/exclusion-cross-section.svg){#fig-exclusion-cross-section fig-alt="Cross sections of a plate between two wires with a neighbor beside it, as drawn, with the plate removed, and with the plate kept and its capacitances filtered"}
 
-@tbl-exclusion-removed-geometry has this for small layouts of `ihp-sg13g2`, in `--mode CC`, with FasterCap in brackets. FasterCap is no reference here, it only shows the same trend. "Coupling dropped" keeps the shape as a shield, but leaves out all of its capacitances, also those to the wires.
+@tbl-exclusion-removed-geometry has this for small layouts of `ihp-sg13g2`, in `--mode CC`, with FasterCap in brackets. FasterCap is no reference here, it only shows the same trend. "Coupling dropped" keeps the shape as a shield, but leaves out all of its capacitances, also those to the wires. The values are from the design study of [#401](https://github.com/iic-jku/kpex/issues/401), with `klayout-pex` 0.6.17. They predate the corrected sidewall capacitance ([#524](https://github.com/iic-jku/kpex/pull/524)) and capacitance tables ([#525](https://github.com/iic-jku/kpex/pull/525)) of `klayout-pex` 0.9.0, so they only show the trend.
 
 | Layout | Value | With the shape | Shape removed | Coupling dropped |
 |:-------|:------|---------------:|--------------:|-----------------:|
@@ -132,9 +132,9 @@ GDS: <https://github.com/iic-jku/kpex/blob/main/testdata/designs/ihp-sg13g2/test
 
 | `--exclusion-markers` | `--mode CC` | `--mode R` |
 |:--------------|:---------------------|:--------------------------|
-| `ignore`      | `A,B` ↔ `VSUBS` 5.327 fF | `A` ↔ `B` 2.596 Ω |
-| `tie`         | `A,B` ↔ `VSUBS` 3.593 fF | `A` ↔ `A,B` 0.858 Ω, `A,B` ↔ `B` 0.858 Ω |
-| `ports`       | `A,B` ↔ `VSUBS` 3.593 fF | `A` ↔ `A_B__m0_0` 0.858 Ω, `A_B__m0_1` ↔ `B` 0.858 Ω |
+| `ignore`      | `A,B` ↔ `sub!` 5.335 fF | `A` ↔ `B` 2.596 Ω |
+| `tie`         | `A,B` ↔ `sub!` 3.599 fF | `A` ↔ `A,B` 0.858 Ω, `A,B` ↔ `B` 0.858 Ω |
+| `ports`       | `A,B` ↔ `sub!` 3.599 fF | `A` ↔ `A_B__m0_0` 0.858 Ω, `A_B__m0_1` ↔ `B` 0.858 Ω |
 : Extracted values of `exclusion_wire_through` {#tbl-exclusion-wire-through tbl-colwidths="[25,25,50]"}
 
 #### `ignore` {#sec-kpex-2_5D-exclusion-ignore}
@@ -143,8 +143,8 @@ What is within a marker is extracted like the rest of the layout. This is the de
 
 ```spice
 .SUBCKT exclusion_wire_through A B sub!
-Cext_1 A sub! 2.66364f
-Cext_2 B sub! 2.66364f
+Cext_1 A sub! 2.66761f
+Cext_2 B sub! 2.66761f
 Rext_1 A A|B 0.001
 Rext_2 A B 2.596
 .ENDS exclusion_wire_through
@@ -158,9 +158,9 @@ What is within a marker has no parasitics, and each net stays connected across i
 
 ```spice
 .SUBCKT exclusion_wire_through A B sub!
-Cext_1 A sub! 0.951336f
-Cext_2 A|B sub! 1.69065f
-Cext_3 B sub! 0.951336f
+Cext_1 A sub! 0.952776f
+Cext_2 A|B sub! 1.69315f
+Cext_3 B sub! 0.952776f
 Rext_1 A A|B 0.857956
 Rext_2 A|B B 0.858
 .ENDS exclusion_wire_through
@@ -180,10 +180,10 @@ Each cut of a net at a marker is a port of the netlist, for a model to connect (
 
 ```spice
 .SUBCKT exclusion_wire_through A A_B__m0_0 A_B__m0_1 B sub!
-Cext_1 A sub! 0.951336f
-Cext_2 A_B__m0_0 sub! 0.845326f
-Cext_3 A_B__m0_1 sub! 0.845326f
-Cext_4 B sub! 0.951336f
+Cext_1 A sub! 0.952776f
+Cext_2 A_B__m0_0 sub! 0.846574f
+Cext_3 A_B__m0_1 sub! 0.846574f
+Cext_4 B sub! 0.952776f
 Rext_1 A A|B 0.001
 Rext_2 A A_B__m0_0 0.857956
 Rext_3 A_B__m0_1 B 0.858
@@ -208,15 +208,15 @@ GDS: <https://github.com/iic-jku/kpex/blob/main/testdata/designs/ihp-sg13g2/test
 
 | Capacitance | `exclusion_hairpin`, `ignore` or `tie` | `exclusion_hairpin`, `ports` | `exclusion_hairpin_open`, `ports` |
 |:------------|--------------------------------------:|-----------------------------:|----------------------------------:|
-| from the pin of `A` to the pin of `B` | | 0.147 fF | 0.147 fF |
-| between the cuts | | 0.142 fF | 0.142 fF |
+| from the pin of `A` to the pin of `B` | | 0.331 fF | 0.331 fF |
+| between the cuts | | 0.320 fF | 0.320 fF |
 : Capacitance between the wires of `exclusion_hairpin` {#tbl-exclusion-hairpin tbl-colwidths="[25,23,23,29]"}
 
 With `tie`, the net stays connected, so these wires are a net like without a marker, which has no capacitances within it. In `--mode CC`, a net is one node, so there are no ports and no such capacitances.
 
 ##### Checking a Model {#sec-kpex-2_5D-exclusion-checking-a-model}
 
-To check that a model fits, a test extracts the part of the wire within the marker on its own, as a stand-in for a model, connects it between the ports, and compares the port admittance in `ngspice` with the one of the flat extraction. They differ by 2.3 %, by the fringe of that part at the cuts, where the flat wire has no edges.
+To check that a model fits, a test extracts the part of the wire within the marker on its own, as a stand-in for a model, connects it between the ports, and compares the port admittance in `ngspice` with the one of the flat extraction. They differ by 2.4 %, by the fringe of that part at the cuts, where the flat wire has no edges.
 
 ### Examples {#sec-kpex-2_5D-exclusion-examples}
 
@@ -230,16 +230,16 @@ GDS: <https://github.com/iic-jku/kpex/blob/main/testdata/designs/ihp-sg13g2/test
 
 | Nets | `ignore` [fF] | `tie`, `ports` [fF] | Plates |
 |:-----|-------------:|-------------------:|:-------|
-| `N` ↔ `P` | 1.478 | 1.478 | out and in |
-| `N` ↔ `VSUBS` | 3.568 | 3.568 | out and substrate |
-| `P` ↔ `VSUBS` | 6.720 | | in and substrate |
+| `N` ↔ `P` | 2.125 | 2.125 | out and in |
+| `N` ↔ `sub!` | 3.574 | 3.574 | out and substrate |
+| `P` ↔ `sub!` | 6.724 | | in and substrate |
 : Capacitances of `exclusion_plate_neighbor` {#tbl-exclusion-plate-neighbor}
 
-Without a label on the plate, in `exclusion_floating_plate_neighbor`, nothing connects it to the netlist, so that the capacitance to it goes to the substrate: `N` ↔ `VSUBS` is 5.045 fF.
+Without a label on the plate, in `exclusion_floating_plate_neighbor`, nothing connects it to the netlist, so that the capacitance to it goes to the substrate: `N` ↔ `sub!` is 5.699 fF.
 
 #### Two Markers
 
-Two such plates `P` and `Q`, 0.5 µm apart. With a marker each (`exclusion_plates_2_markers`), they keep their 0.828 fF to each other, as neither model has it. With one marker over both (`exclusion_plates_1_marker`), the netlist has no capacitances at all.
+Two such plates `P` and `Q`, 0.5 µm apart. With a marker each (`exclusion_plates_2_markers`), they keep their 1.458 fF to each other, as neither model has it. With one marker over both (`exclusion_plates_1_marker`), the netlist has no capacitances at all.
 
 #### Vias
 
@@ -266,6 +266,7 @@ With `tie`, its terminals are on the nodes of the metal within the marker. With 
 
 ```spice
 X$1 VSS__m0_2 VDD__m0_4 VDD__m0_5 sub! sg13_lv_nmos w=1.5e-07 l=1.7e-07
++ as=9.675e-14 ad=9.825e-14 ps=1.29e-06 pd=1.31e-06
 ```
 
 The bulk stays on the substrate, which is no conductor of the resistance network.
@@ -281,11 +282,11 @@ A pair marker only leaves out the capacitances between its two layers, so it has
 | Nets | `ignore` [fF] | `Metal3.noqrc` [fF] | `NoRCX.m2m3` [fF] | `NoRCX.m3sub` [fF] |
 |:-----|-------------:|--------------------:|------------------:|-------------------:|
 | `A` ↔ `B` | 1.387 | 1.387 | 1.387 | 1.387 |
-| `A` ↔ `P` | 4.363 | 4.363 | 0.198 | 4.363 |
-| `B` ↔ `P` | 4.831 | 4.831 | 4.831 | 4.831 |
-| `A` ↔ `VSUBS` | 5.437 | 5.437 | 5.437 | 5.437 |
-| `B` ↔ `VSUBS` | 1.862 | 1.862 | 1.862 | 1.862 |
-| `P` ↔ `VSUBS` | 6.701 | | 6.701 | |
+| `A` ↔ `P` | 4.399 | 4.399 | 0.198 | 4.399 |
+| `B` ↔ `P` | 4.833 | 4.833 | 4.833 | 4.833 |
+| `A` ↔ `sub!` | 5.441 | 5.441 | 5.441 | 5.441 |
+| `B` ↔ `sub!` | 1.875 | 1.875 | 1.875 | 1.875 |
+| `P` ↔ `sub!` | 6.706 | | 6.706 | |
 : Markers of a layer and of a pair on `exclusion_plate_between_wires` {#tbl-exclusion-layer-markers tbl-colwidths="[14,18,24,22,22]"}
 
 The 0.198 fF that stay with `m2m3` are the fringe to the part of `A` beyond the marker.
@@ -328,19 +329,19 @@ GDS: <https://github.com/iic-jku/kpex/blob/main/testdata/designs/ihp-sg13g2/test
 {{< include /figures/test_patterns/cut_block_with_mos.qmd >}}
 
 ```spice
-.SUBCKT cut_block_with_mos A X__VSS B X__VDD sub! R
-Cext_1 A B 0.397445f
-Cext_2 A R 0.016564f
-Cext_3 A sub! 0.197343f
-Cext_4 A X__VDD 0.07352f
-Cext_5 B R 0.0584666f
-Cext_6 B sub! 0.221065f
-Cext_7 R sub! 1.40824f
-Cext_8 R X__VDD 0.194269f
-Cext_9 R X__VSS 0.0809391f
-Cext_10 sub! X__VDD 0.178802f
-Cext_11 sub! X__VSS 0.178581f
-Cext_12 X__VDD X__VSS 0.4502f
+.SUBCKT cut_block_with_mos A B R sub! X__VDD X__VSS
+Cext_1 A B 0.518814f
+Cext_2 A R 0.0165891f
+Cext_3 A sub! 0.197709f
+Cext_4 A X__VDD 0.0959711f
+Cext_5 B R 0.0590653f
+Cext_6 B sub! 0.221478f
+Cext_7 R sub! 1.42008f
+Cext_8 R X__VDD 0.196335f
+Cext_9 R X__VSS 0.0816597f
+Cext_10 X__VDD sub! 0.179131f
+Cext_11 X__VDD X__VSS 0.589344f
+Cext_12 X__VSS sub! 0.178909f
 Rext_1 A X__VSS 2.86
 Rext_2 B X__VDD 2.86
 .ENDS cut_block_with_mos
@@ -356,7 +357,7 @@ There is no MOS, the two nets end on the ports for the model, the wire `R` keeps
 - it has no capacitance to the substrate
 - the capacitances between it and other nets stay, as they are the load of those nets, also between two excluded nets, and to a well of another net
 
-`exclusion_plate_neighbor` with `--exclude-net P` gives the values of `tie` in @tbl-exclusion-plate-neighbor, without needing a marker or a GDS. `exclusion_nmos_diode2` with `--exclude-net 'V*'` in `--mode RC` has no resistor at all, and only 0.492 fF between `VDD` and `VSS`.
+`exclusion_plate_neighbor` with `--exclude-net P` gives the values of `tie` in @tbl-exclusion-plate-neighbor, without needing a marker or a GDS. `exclusion_nmos_diode2` with `--exclude-net 'V*'` in `--mode RC` has no resistor at all, and only 0.615 fF between `VDD` and `VSS`.
 
 The values of the nets around it are as without the option, as the net stays in the field model. Unlike with a block, this goes by the name of the net, so that a large grid doesn't slow down the extraction.
 
@@ -398,7 +399,7 @@ GDS: <https://github.com/iic-jku/kpex/blob/main/testdata/designs/ihp-sg13g2/test
 | | `ignore` | `tie` | `ports` |
 |:-----------------|---------:|------:|--------:|
 | `Y1` ↔ `Y2`        | 4.356 Ω | 0.858 Ω | 0.429 Ω to each port |
-| `Y` to substrate | 7.044 fF | 1.532 fF | 1.532 fF |
+| `Y` to substrate | 7.096 fF | 1.543 fF | 1.543 fF |
 | `LA`, `LB`       | unchanged | unchanged | unchanged |
 : A wire under the coil of `inductor2` {#tbl-exclusion-inductor2-wire-under}
 
@@ -423,21 +424,21 @@ GDS: <https://github.com/iic-jku/kpex/blob/main/testdata/designs/ihp-sg13g2/test
 With `kpex extract --pdk ihp-sg13g2 --gds cut_coil.gds.gz --2.5D --mode RC --cut coil=xind --cut-keep-net VDD`:
 
 ```spice
-.SUBCKT cut_coil OSCN OSCP VCT xind__CT xind__LA xind__LB VC VDD sub!
-Cext_1 OSCN sub! 1.04552f
-Cext_2 OSCP sub! 1.04552f
-Cext_3 VC VDD 2.1086f
-Cext_4 VC sub! 8.43019f
-Cext_5 VC xind__CT 0.89613f
-Cext_6 VC xind__LA 0.398954f
-Cext_7 VC xind__LB 0.398954f
-Cext_8 VCT sub! 1.17194f
-Cext_9 VDD sub! 30.0624f
-Cext_10 VDD xind__LA 0.110313f
-Cext_11 VDD xind__LB 0.110313f
-Cext_12 sub! xind__CT 0.925084f
-Cext_13 sub! xind__LA 0.703486f
-Cext_14 sub! xind__LB 0.703486f
+.SUBCKT cut_coil OSCN OSCP sub! VC VCT VDD xind__CT xind__LA xind__LB
+Cext_1 OSCN sub! 1.13183f
+Cext_2 OSCP sub! 1.13183f
+Cext_3 sub! xind__CT 0.937854f
+Cext_4 sub! xind__LA 0.756713f
+Cext_5 sub! xind__LB 0.756713f
+Cext_6 VC sub! 8.49339f
+Cext_7 VC VDD 2.11406f
+Cext_8 VC xind__CT 0.898634f
+Cext_9 VC xind__LA 0.417525f
+Cext_10 VC xind__LB 0.417525f
+Cext_11 VCT sub! 1.18874f
+Cext_12 VDD sub! 30.4576f
+Cext_13 VDD xind__LA 0.119008f
+Cext_14 VDD xind__LB 0.119008f
 Rext_1 OSCN OSCN|OSCP|VCT 0.001
 Rext_2 OSCN xind__LB 0.0348333333333
 Rext_3 OSCP xind__LA 0.0348333333333
@@ -448,7 +449,7 @@ Rext_4 VCT xind__CT 0.0855
 The model goes between the ports, in the netlist that includes this one:
 
 ```spice
-XCORE OSCN OSCP VCT xind__CT xind__LA xind__LB VC VDD 0 cut_coil
+XCORE OSCN OSCP 0 VC VCT VDD xind__CT xind__LA xind__LB cut_coil
 XL xind__LA xind__LB xind__CT coil_em_model
 ```
 
@@ -456,12 +457,12 @@ XL xind__LA xind__LB xind__CT coil_em_model
 
 | Nets | as drawn [fF] | with `--cut` [fF] |
 |:-----|-------------:|-----------------:|
-| coil ↔ `VSUBS` | 28.432 | 5.595 |
-| coil ↔ `VC` | 1.694 | 1.694 |
-| coil ↔ `VDD` | 0.221 | 0.221 |
-| `VC` ↔ `VDD` | 2.109 | 2.109 |
-| `VC` ↔ `VSUBS` | 8.430 | 8.430 |
-| `VDD` ↔ `VSUBS` | 30.062 | 30.062 |
+| coil ↔ `sub!` | 30.099 | 5.904 |
+| coil ↔ `VC` | 1.734 | 1.734 |
+| coil ↔ `VDD` | 0.238 | 0.238 |
+| `VC` ↔ `VDD` | 2.114 | 2.114 |
+| `VC` ↔ `sub!` | 8.493 | 8.493 |
+| `VDD` ↔ `sub!` | 30.458 | 30.458 |
 : Capacitances of `cut_coil` {#tbl-cut-coil}
 
 The wire `VC`, which is no shape of the cell, keeps all of its capacitances, also to the coil, which a model wouldn't know. Without `--cut-keep-net VDD`, the guard ring is left to the model too, and the net `VDD` enters the cell at the port `xind__VDD_0`.
@@ -484,12 +485,12 @@ Compared with the cut of the GDS:
 
 | Nets | `ignore` [fF] | `tie`, `ports` [fF] |
 |:-----|-------------:|-------------------:|
-| coil ↔ `VSUBS` | 28.432 | 6.117 |
-| coil ↔ `VC` | 1.658 | 1.658 |
-| coil ↔ `VDD` | 0.221 | 0.221 |
+| coil ↔ `sub!` | 30.099 | 6.454 |
+| coil ↔ `VC` | 1.698 | 1.698 |
+| coil ↔ `VDD` | 0.238 | 0.238 |
 | `VC` ↔ `VDD` | 0.056 | 0.056 |
-| `VC` ↔ `VSUBS` | 8.430 | 8.430 |
-| `VDD` ↔ `VSUBS` | 29.917 | 29.917 |
+| `VC` ↔ `sub!` | 8.493 | 8.493 |
+| `VDD` ↔ `sub!` | 30.308 | 30.308 |
 : Capacitances of `exclusion_coil_guard_ring` {#tbl-exclusion-coil-guard-ring}
 
 The second part of [#213](https://github.com/iic-jku/kpex/issues/213), every label a port for the wiring between hard blocks, is what the netlists of `--mode R` and `RC` do for the labels of a net in the top cell. Labels in the cells of the blocks become ports with `--cut`.

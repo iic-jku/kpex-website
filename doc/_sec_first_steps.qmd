@@ -110,9 +110,10 @@ This will report an error that we have not activated one or more engines, and li
 
 | Argument         | Description                             |
 |:---------------- |:--------------------------------------- |
-| `--fastercap`    | Run kpex/FasterCap engine               |
-| `--2.5D`         | Run kpex/2.5D engine                    |
-| `--magic`        | Run MAGIC engine                        |
+| `--2.5D`         | Run KPEX/2.5D analytical engine         |
+| `--fastcap`      | Run KPEX/FastCap2 3D engine             |
+| `--fastercap`    | Run KPEX/FasterCap 3D engine            |
+| `--magic`        | Run MAGIC wrapper engine                |
 :::
 
 Now, to run the FasterCap engine (might take a couple of minutes):
@@ -142,19 +143,21 @@ In the log file, we see the output of FasterCap including the Maxwell capacitanc
 ```
 Capacitance matrix is:
 Dimension 3 x 3
-g1_VSUBS  5.2959e-09 -4.46971e-10 -1.67304e-09
-g2_C1  -5.56106e-10 1.5383e-08 -1.47213e-08
-g3_C0  -1.69838e-09 -1.48846e-08 1.64502e-08
+g1_SUB  5.25035e-09 -4.41289e-10 -1.54472e-09
+g2_C1  -4.29852e-10 1.41651e-08 -1.37417e-08
+g3_C0  -1.5094e-09 -1.36996e-08 1.54211e-08
+Warning: capacitance matrix is not diagonally dominant due to row 2
 ```
 
 `KPEX` interprets this matrix and prints a CSV netlist, which can be pasted into a spreadsheet application:
 
 ```csv
 Device;Net1;Net2;Capacitance [fF]
-Cext_0_1;VSUBS;C1;0.5
-Cext_0_2;VSUBS;C0;1.69
-Cext_1_2;C1;C0;14.8
-Cext_1_1;C1;VSUBS;0.08
+Cext_0_1;SUB;C1;0.44
+Cext_0_2;SUB;C0;1.53
+Cext_1_2;C1;C0;13.72
+Cext_1_1;C1;SUB;0.01
+Cext_2_2;C0;SUB;0.17
 ```
 
 In addition, a SPICE netlist is generated.
