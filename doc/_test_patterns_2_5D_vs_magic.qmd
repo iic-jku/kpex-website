@@ -27,6 +27,7 @@ Notes about this comparison:
    - NOTE: the screenshots however were created with `--magic-halo=8` to give better illustrations
 - `KPEX/2.5D` halo is set to `--halo=100000`
 - The test patterns `overlap_shield_same_net_*` and `plate_20um_x_20um_li1_over_*` were compared with `MAGIC 8.3.681` without debug logging, so their `MAGIC` capacitances are given per net pair.
+- `VSUBS` is the substrate node of `MAGIC`, and was the one of `KPEX/2.5D` up to `klayout-pex` 0.13. It is `sky130_gnd` now, the substrate net of the LVS netlist ([#707](https://github.com/iic-jku/kpex/issues/707)).
 :::
 
 
@@ -385,7 +386,7 @@ The same plate over a p-tap, which a `licon` in its corner ties to the `li1` pad
 - `MAGIC` makes the p-tap part of its substrate node (`substrate *ppdiff,…` of the sky130A tech), whose area gets the field's
   $36.99\,aF/\mu m^2$ ($14.80\,fF$), but its fringe the diffusion's: $18.31\,fF$ to the one node `VSS`.
 - `KPEX/2.5D` has the p-tap as diffusion, the same stack as the source/drain, like the n-tap: $55.3\,aF/\mu m^2$ ($22.12\,fF$).
-- In the sky130A LVS deck, the p-tap (`VSS`) and the substrate (`VSUBS`) are different nets, `MAGIC` joins them.
+- In the sky130A LVS deck, the p-tap (`VSS`) and the substrate (`sky130_gnd`) are different nets, `MAGIC` joins them.
 - Up to [#301](https://github.com/iic-jku/kpex/issues/301), `KPEX/2.5D` had `li1` over the field: `A` ↔ `VSUBS` $18.05\,fF$.
 :::
 
