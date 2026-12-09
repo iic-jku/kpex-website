@@ -1,0 +1,92 @@
+::: {.content-hidden}
+Copyright (C) 2024-2026 Martin Köhler and co-authors (martin.koehler@jku.at)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+:::
+
+::: {#fig-dspf-net layout-ncol=2 layout-valign="bottom"}
+
+```{python}
+#| label: fig-dspf-net-dspf
+#| echo: false
+#| fig-cap: "DSPF netlist: the drain of `Xtail` on `tail:D`."
+import schemdraw as sd
+import schemdraw.elements as elm
+sd.svgconfig.svg2 = False
+
+
+def net_d():
+    """
+    The resistors of the net D and its capacitors to the rail of the ground net, from the port D to the pin tail:D
+    """
+    elm.Dot().at((0, 0)).label('D', loc='left')
+    elm.Resistor().right().length(3.5).label(r'$30.5\,\Omega$')
+    elm.Dot().label('D:2', loc='bottom', ofst=(-0.7, 0))
+    elm.Resistor().right().length(3.5).label(r'$25.6\,\Omega$')
+    elm.Dot().label('D:1', loc='right')
+    elm.Resistor().at((3.5, 0)).down().length(3).label(r'$185\,\Omega$', loc='bottom', ofst=0.25)
+    elm.Resistor().at((7, 0)).down().length(3).label(r'$185\,\Omega$', ofst=0.25)
+    elm.Line().at((3.5, -3)).to((7, -3))
+    elm.Dot().at((5.25, -3)).label('tail:D', loc='top')
+    for x, value in ((0, '27.6 aF'), (3.5, '17.4 aF'), (7, '14.5 aF')):
+        elm.Capacitor().at((x, 0)).up().length(2.5).label(value, loc='bottom')
+    elm.Line().at((0, 2.5)).to((7, 2.5))
+    elm.Dot().at((3.5, 2.5))
+    elm.Dot().at((7, 2.5))
+
+
+def device(m: elm.NFet, upper: str, lower: str, color: str = 'black'):
+    """
+    The terminals of Xtail, the upper one on tail:D, and the pins of the others: the gate, the lower terminal, the bulk
+    """
+    top, bottom = (m.drain, m.source) if upper == 'drain' else (m.source, m.drain)
+    elm.Label().at((top.x + 0.4, top.y - 0.1)).label(upper, loc='right', fontsize=11, color=color)
+    elm.Label().at((bottom.x + 0.4, bottom.y + 0.1)).label(lower, loc='right', fontsize=11, color=color)
+    elm.Label().at((m.gate.x - 0.2, top.y + 0.2)).label('Xtail', loc='left')
+    elm.Line().at(m.gate).left().length(0.6).dot()
+    elm.Label().label('tail:G', loc='left')
+    elm.Line().at(bottom).down().length(0.6).dot()
+    elm.Label().label('tail:S', loc='bottom')
+    elm.Line().at(m.bulk).right().length(0.6).dot()
+    elm.Label().label('tail:B', loc='right')
+
+
+with sd.Drawing(canvas='svg') as d:
+    d.config(unit=2, fontsize=14)
+    net_d()
+    elm.Line().at((7, 2.5)).right().length(1.5)
+    elm.Dot().label('sky130_gnd', loc='top', halign='right', ofst=(0.2, 0.1))
+    elm.Line().at((5.25, -3)).down().length(0.6)
+    device(elm.NFet(bulk=True).theta(0).reverse().anchor('drain'), 'drain', 'source')
+```
+
+```{python}
+#| label: fig-dspf-net-annotated
+#| echo: false
+#| fig-cap: "Annotated testbench: the source of `Xtail` on `tail:D`, the capacitors on ground."
+import schemdraw as sd
+import schemdraw.elements as elm
+sd.svgconfig.svg2 = False
+
+with sd.Drawing(canvas='svg') as d:
+    d.config(unit=2, fontsize=14)
+    net_d()
+    elm.Line().at((7, 2.5)).right().length(1.5).color('green')
+    elm.Ground().color('green')
+    elm.Line().at((5.25, -3)).down().length(0.6)
+    device(elm.NFet(bulk=True).theta(0).reverse().flip().anchor('source'), 'source', 'drain', color='green')
+```
+
+The resistors of the net `D` and its capacitors to the ground net, from the port `D` to the pin `tail:D` of `Xtail`. The capacitors between `D` and the nets `G` and `S` are omitted.
+
+:::

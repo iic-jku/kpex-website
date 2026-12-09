@@ -1,0 +1,270 @@
+::: {.content-hidden}
+Copyright (C) 2024-2026 Martin Köhler and co-authors (martin.koehler@jku.at)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+:::
+
+## Back-Annotating the Schematic with DSPF {#sec-dspf}
+
+A testbench refers to the nodes and devices of its schematic: in `.meas` statements, saved signals and probes. Simulating the extracted netlist in place of the schematic loses these names. `KPEX/2.5D` therefore also writes the Detailed Standard Parasitic Format (DSPF) 1.5, which groups the parasitics by net and names the device terminals on each net. `netlist annotate` adds these parasitics to the schematic's subcircuit, which keeps its names.
+
+### Writing the DSPF Netlist {#sec-dspf-output}
+
+`--netlist-format dspf` writes the DSPF netlist to `--out-netlist` and, beside the SPICE netlist, into the run directory. It has the resistors and capacitors of the SPICE netlist. A simulator can also include it as a SPICE subcircuit, reading the `*|` statements as comments.
+
+#### Transistor in DSPF {#sec-dspf-example}
+
+The transistor of @sec-netlist-port-example, with [ordered.spice](../data/netlists/ordered.spice), from the `KPEX` source directory:
+
+```bash
+kpex extract --pdk sky130A --2.5D --mode RC --blackbox y \
+  --gds testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
+  --schematic ordered.spice --netlist-format dspf \
+  --out-netlist nfet_li1.dspf
+```
+
+GDS: <https://github.com/iic-jku/kpex/blob/main/testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz>
+
+The netlist starts with its header and the subcircuit:
+
+```text
+*|DSPF 1.5
+*|DESIGN "nfet_li1"
+*|PROGRAM "KPEX"
+*|VERSION "0.14.0"
+*|DIVIDER /
+*|DELIMITER :
+*|BUSBIT []
+
+.SUBCKT nfet_li1 S G D sky130_gnd
+*|GROUND_NET sky130_gnd
+```
+
+- `*|DIVIDER`, `*|DELIMITER` and `*|BUSBIT` declare the characters of hierarchical names, of instance pins and of bus bits
+- The ports have the order of @sec-netlist-port-order
+- `*|GROUND_NET` is the substrate net, which the capacitances to the substrate are on
+- There is no `*|DATE`, so that the same extraction gives the same file
+
+A block follows for each net, as for `D`:
+
+```text
+*|NET D 1.48653001218e-16
+*|P (D X 0 0.8 1.145)
+*|I (tail:D tail D X 0 0.88 0.56)
+*|S (D:1 0.885 0.4)
+*|S (D:2 0.885 0.74)
+Cext_1 D G:1 4.30825632944e-17
+Cext_2 D G:2 3.50529937505e-18
+Cext_3 D sky130_gnd 2.75830922087e-17
+Cext_4 D:1 tail:G 3.23737866736e-18
+Cext_5 D:1 S:1 1.73864445484e-17
+Cext_6 D:1 sky130_gnd 1.44992029595e-17
+Cext_7 D:2 tail:G 4.70145707691e-18
+Cext_8 D:2 S:2 1.72485303348e-17
+Cext_9 D:2 sky130_gnd 1.7409032753e-17
+Rext_1 D D:2 3.04941176471e1
+Rext_2 D:1 D:2 2.56e1
+Rext_3 D:1 tail:D 1.85e2
+Rext_4 D:2 tail:D 1.85e2
+```
+
+- `*|NET`: the net and its total capacitance in farads, to the ground net and to the other nets
+- `*|P`: a port on the net, of type `X`, as the extraction doesn't know its direction, without pin capacitance
+- `*|I`: a device terminal on the net: its pin `tail:D`, the instance `tail`, without the `X` of the subcircuit call `Xtail`, and the terminal `D` of LVS
+- `*|S`: another node of the resistor network, `<net>:<index>`
+- The coordinates at the end are the locations of the nodes, in µm
+- The resistors of the net, and the capacitors from its nodes: a capacitor between two nets is in the block of one of them, a capacitor to the ground net in the block of the other net
+
+The ground net has no resistor network, so its port and the pin of the bulk have no location:
+
+```text
+*|NET sky130_gnd 2.19122043315e-16
+*|P (sky130_gnd X 0)
+*|I (tail:B tail B X 0)
+Rtie_1 sky130_gnd tail:B 1e-3
+
+* Instance Section
+Xtail tail:D tail:G tail:S tail:B sky130_fd_pr__nfet_01v8 l=0.15 w=0.65 as=0.169 ad=0.169
++ ps=1.82 pd=1.82
+.ENDS
+```
+
+A device terminal is a node of its own. Where it shares its node with a port or with other terminals, a 1 mΩ resistor ties it to that node, as `Rtie_1` ties the bulk. The instance section connects each device to its pins, with the parameters of the layout. @fig-dspf-net-dspf shows the net `D`.
+
+#### Nets Without Resistor Networks {#sec-dspf-single-node}
+
+`--mode C` and `CC` extract no resistor networks. Each net is then a single node, without a location: the port on the net, otherwise `<net>:1`, or the device terminal if it is the only one on the net. The other terminals of the net are tied to it.
+
+```bash
+kpex extract --pdk sky130A --2.5D --mode CC --blackbox y \
+  --gds testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
+  --schematic ordered.spice --netlist-format dspf \
+  --out-netlist nfet_li1_cc.dspf
+```
+
+The block of `D` becomes:
+
+```text
+*|NET D 1.48653001218e-16
+*|P (D X 0)
+*|I (tail:D tail D X 0)
+Cext_1 D G 5.45266984137e-17
+Cext_2 D S 3.46349748832e-17
+Cext_3 D sky130_gnd 5.94913279211e-17
+Rtie_1 D tail:D 1e-3
+```
+
+{{< include /figures/dspf-net-cc-schematic.qmd >}}
+
+The total capacitance of `D` is the one of `--mode RC`: `RC` distributes it over the nodes of the resistor network (@fig-dspf-net-dspf).
+
+#### Names in DSPF {#sec-dspf-names}
+
+The annotation finds the nets and instances of the schematic by name. With `--schematic`, the nets without a label and the devices that match the schematic unambiguously have its names (@sec-netlist-schematic-names): `tail` above, or `net1` rather than `$4` for an internal net. The other netlists have these names as well.
+
+The DSPF netlist writes the names as SPICE names:
+
+| Character of a name | In the DSPF netlist |
+|:---|:---|
+| Letters, digits and `_$!#&+.<>` | Unchanged |
+| `,`, as in the net `A,B` of two labels | `|`, as in the SPICE netlist |
+| `/`, `:`, `\` and brackets other than those of a bus bit, such as `D[3]` | Escaped with `\` |
+| Other characters | `\xHH`, the bytes of their UTF-8 encoding |
+| A first character other than a letter, a digit or `_` | Preceded by `\`, as in `\$1` |
+: Names in the DSPF netlist {#tbl-dspf-names tbl-colwidths="[50,50]"}
+
+### Annotating the Schematic Netlist {#sec-dspf-annotate}
+
+`netlist annotate` adds the parasitics of a DSPF netlist to the subcircuit of the same name in a schematic netlist, such as a testbench:
+
+```bash
+netlist annotate tb.spice --dspf circuit.dspf \
+  --out-netlist tb_annotated.spice
+```
+
+Without `--out-netlist`, the output is the schematic's name with `_annotated` before its extension. The output is a SPICE netlist for `ngspice` and `Xyce`, which `netlist convert --to vacask` converts (@sec-netlist-vacask-scale). Every instance of the subcircuit has the parasitics.
+
+The subcircuit keeps its ports, its elements and their parameters, and the other lines stay as written:
+
+- Each net of the DSPF netlist becomes its resistor network, with its capacitors
+- The terminals of each instance take its pins, in the order of its line in the instance section
+- Pins of terminals that LVS matches either way are exchanged where the schematic's nets need it: `D` and `S` of a MOS, `A` and `B` of a resistor, capacitor or inductor
+- The schematic's node of a net is its node named after the net, such as a port, else its first internal node (`*|S`), else its first instance pin (`*|I`)
+- A ground net the schematic has no node of is ground (`0`), as a substrate port without a label
+- The other nodes keep their names of the DSPF netlist, such as `D:1`
+- Elements of the subcircuit that the DSPF netlist has no instance of stay on their nodes, such as a voltage source that measures a current
+
+The DSPF netlist needs the names of the schematic: its subcircuit, nets and instances, regardless of case, as written by `kpex extract --schematic … --netlist-format dspf`. Names that don't match are an error that lists them, as are instances whose terminals are on other nets than in the schematic.
+
+| Exit code | Meaning |
+|---:|:---|
+| 0 | Annotated netlist written |
+| 1 | The DSPF netlist can't be read, or doesn't match the schematic |
+| 2 | Invalid options, or file I/O failure |
+: Exit codes of `netlist annotate` {#tbl-dspf-annotate-exit-codes tbl-colwidths="[15,85]"}
+
+#### Transistor in a Testbench {#sec-dspf-annotate-example}
+
+Download [gate-capacitance.spice](../data/netlists/gate-capacitance.spice). It has the subcircuit of `ordered.spice`, with its bulk on ground (`0`), and measures the drain current and the input capacitance at `G`:
+
+```spice
+Input capacitance and drain current of nfet_li1
+.lib /foss/pdks/sky130A/libs.tech/combined/sky130.lib.spice tt
+.subckt nfet_li1 S G D
+Xtail S G D 0 sky130_fd_pr__nfet_01v8 L=0.15 W=0.65
+.ends nfet_li1
+X1 0 g d nfet_li1
+Vg g 0 dc 0.9 ac 1
+Vd d 0 dc 0.9
+.control
+op
+let id = -i(vd)
+print id
+ac lin 1 1G 1G
+let cin = -imag(i(vg))/(2*pi*real(frequency))
+print cin
+.endc
+.end
+```
+
+The `.lib` line names the `sky130A` models of IIC-OSIC-TOOLS. With the DSPF netlist of @sec-dspf-example:
+
+```bash
+netlist annotate gate-capacitance.spice --dspf nfet_li1.dspf \
+  --out-netlist gate-capacitance-annotated.spice
+```
+
+The subcircuit of the annotated testbench is:
+
+```spice
+.subckt nfet_li1 S G D
+Xtail tail:S tail:G tail:D tail:B sky130_fd_pr__nfet_01v8 L=0.15 W=0.65
+* Parasitics of nfet_li1.dspf (netlist annotate)
+Cext_1 D G:1 4.30825632944e-17
+Cext_2 D G:2 3.50529937505e-18
+Cext_3 D 0 2.75830922087e-17
+Cext_4 D:1 tail:G 3.23737866736e-18
+Cext_5 D:1 S:1 1.73864445484e-17
+Cext_6 D:1 0 1.44992029595e-17
+Cext_7 D:2 tail:G 4.70145707691e-18
+Cext_8 D:2 S:2 1.72485303348e-17
+Cext_9 D:2 0 1.7409032753e-17
+Rext_1 D D:2 3.04941176471e1
+Rext_2 D:1 D:2 2.56e1
+Rext_3 D:1 tail:D 1.85e2
+Rext_4 D:2 tail:D 1.85e2
+Cext_10 G 0 4.57194241672e-18
+Cext_11 G:1 0 1.09302279371e-17
+Cext_12 G:2 0 5.58025844978e-17
+Cext_13 tail:G S:1 5.90345521696e-18
+Cext_14 tail:G S:2 3.23737866736e-18
+Cext_15 tail:G 0 2.3067762039e-17
+Rext_5 G G:1 6.4e0
+Rext_6 G:1 G:2 1.52e2
+Rext_7 G:2 tail:G 2.34380768161e2
+Cext_16 S 0 2.75084332528e-17
+Cext_17 S:1 0 2.31878868104e-17
+Cext_18 S:2 0 1.45618784405e-17
+Rext_8 S S:1 4.32941176471e1
+Rext_9 S:1 S:2 2.56e1
+Rext_10 S:1 tail:S 1.85e2
+Rext_11 S:2 tail:S 1.85e2
+Rtie_1 0 tail:B 1e-3
+.ends nfet_li1
+```
+
+{{< include /figures/dspf-net-schematic.qmd >}}
+
+- `Xtail` keeps its name, parameters and terminal order
+- Its drain, on `S` in the schematic, is on the pin `tail:S`: LVS matched the drain of the layout, on `D`, with the source of the schematic (@fig-dspf-net)
+- The ports `S`, `G` and `D` are the nodes of the nets named after them
+- The ground net `sky130_gnd`, which the schematic has no node of, is ground (`0`), with the capacitances to the substrate and the bulk
+- The lines outside the subcircuit are unchanged
+
+`ngspice -b` runs both testbenches with the same measurements:
+
+| Testbench | Drain current (µA) | Input capacitance at `G` (fF) |
+|:---|---:|---:|
+| `gate-capacitance.spice` | 20.91 | 0.811 |
+| `gate-capacitance-annotated.spice` | 20.29 | 0.960 |
+: Measurements of the testbench without and with the parasitics {#tbl-dspf-annotate-results tbl-colwidths="[50,22,28]"}
+
+The examples were verified with `klayout-pex 0.14.0`, `KLayout 0.30.14` and `ngspice-47`.
+
+### Limits {#sec-dspf-limits}
+
+- Only `--2.5D` writes DSPF netlists
+- The DSPF netlist is not reduced: `--netlist-format dspf` rejects `--reduce` other than `none`
+- It needs the device model mappings of all devices: `--netlist-format dspf` rejects `--unmapped-devices keep`
+- The annotated devices have the parameters of the schematic, not those of the layout: the areas and perimeters of source and drain (`AS`, `AD`, `PS`, `PD`) of the instance section are not used
+- `netlist annotate` reads the subcircuit from the schematic file itself, not from files of its `.include` or `.lib` lines
