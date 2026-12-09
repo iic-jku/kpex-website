@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Martin Köhler">
-<meta name="dcterms.date" content="2026-12-04">
+<meta name="dcterms.date" content="2026-12-09">
 
 <title>KPEX Documentation – KPEX</title>
 <style>
@@ -706,7 +706,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 4, 2026</p>
+      <p class="date">December 9, 2026</p>
     </div>
   </div>
   
@@ -1128,16 +1128,20 @@ Note
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;"><code>--fastercap</code></td>
-<td style="text-align: left;">Run kpex/FasterCap engine</td>
+<td style="text-align: left;"><code>--2.5D</code></td>
+<td style="text-align: left;">Run KPEX/2.5D analytical engine</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><code>--2.5D</code></td>
-<td style="text-align: left;">Run kpex/2.5D engine</td>
+<td style="text-align: left;"><code>--fastcap</code></td>
+<td style="text-align: left;">Run KPEX/FastCap2 3D engine</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;"><code>--fastercap</code></td>
+<td style="text-align: left;">Run KPEX/FasterCap 3D engine</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;"><code>--magic</code></td>
-<td style="text-align: left;">Run MAGIC engine</td>
+<td style="text-align: left;">Run MAGIC wrapper engine</td>
 </tr>
 </tbody>
 </table>
@@ -1171,15 +1175,17 @@ Tip
 <p>In the log file, we see the output of FasterCap including the Maxwell capacitance matrix:</p>
 <pre><code>Capacitance matrix is:
 Dimension 3 x 3
-g1_VSUBS  5.2959e-09 -4.46971e-10 -1.67304e-09
-g2_C1  -5.56106e-10 1.5383e-08 -1.47213e-08
-g3_C0  -1.69838e-09 -1.48846e-08 1.64502e-08</code></pre>
+g1_SUB  5.25035e-09 -4.41289e-10 -1.54472e-09
+g2_C1  -4.29852e-10 1.41651e-08 -1.37417e-08
+g3_C0  -1.5094e-09 -1.36996e-08 1.54211e-08
+Warning: capacitance matrix is not diagonally dominant due to row 2</code></pre>
 <p><code>KPEX</code> interprets this matrix and prints a CSV netlist, which can be pasted into a spreadsheet application:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource csv number-lines code-with-copy"><code class="sourceCode"><span id="cb10-1"><a href="#cb10-1" aria-label="1"></a>Device;Net1;Net2;Capacitance [fF]</span>
-<span id="cb10-2"><a href="#cb10-2" aria-label="2"></a>Cext_0_1;VSUBS;C1;0.5</span>
-<span id="cb10-3"><a href="#cb10-3" aria-label="3"></a>Cext_0_2;VSUBS;C0;1.69</span>
-<span id="cb10-4"><a href="#cb10-4" aria-label="4"></a>Cext_1_2;C1;C0;14.8</span>
-<span id="cb10-5"><a href="#cb10-5" aria-label="5"></a>Cext_1_1;C1;VSUBS;0.08</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-2"><a href="#cb10-2" aria-label="2"></a>Cext_0_1;SUB;C1;0.44</span>
+<span id="cb10-3"><a href="#cb10-3" aria-label="3"></a>Cext_0_2;SUB;C0;1.53</span>
+<span id="cb10-4"><a href="#cb10-4" aria-label="4"></a>Cext_1_2;C1;C0;13.72</span>
+<span id="cb10-5"><a href="#cb10-5" aria-label="5"></a>Cext_1_1;C1;SUB;0.01</span>
+<span id="cb10-6"><a href="#cb10-6" aria-label="6"></a>Cext_2_2;C0;SUB;0.17</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>In addition, a SPICE netlist is generated.</p>
 </section>
 </section>
@@ -21244,7 +21250,7 @@ Figure&nbsp;12: Schematic representation of the MOM capacitor.
 <section id="output-maxwell-capacitance-matrix" class="level2" data-number="4.3">
 <h2 data-number="4.3" class="anchored" data-anchor-id="output-maxwell-capacitance-matrix"><span class="header-section-number">4.3</span> Output Maxwell Capacitance Matrix</h2>
 <p>A Maxwell capacitance matrix <span class="citation" data-cites="Maxwell_1873">(<a href="#ref-Maxwell_1873" role="doc-biblioref">Maxwell 1873</a>)</span> provides the relation between voltages on a set of conductors and the charges on these conductors, as described by the <code>FasterCap</code> author in the white paper <span class="citation" data-cites="fastfieldsolvers-maxwell-capacitance-matrix">(<a href="#ref-fastfieldsolvers-maxwell-capacitance-matrix" role="doc-biblioref">Di Lorenzo 2023</a>)</span>.</p>
-<p><code>FasterCap</code> log output prints the Maxwell capacitance matrix (one for each iteration/refinement).</p>
+<p><code>FasterCap</code> log output prints the Maxwell capacitance matrix (one for each iteration/refinement). The log and its interpretation below are of an earlier version of <code>KPEX</code>, which named the substrate <code>VSUBS</code>. <code>KPEX</code> now names it after the substrate net of the LVS netlist, <code>SUB</code> for this MOM capacitor (<a href="#sec-first-steps-field-solver-whitebox" class="quarto-xref">Section&nbsp;2.5.1</a>).</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="figures/fastercap-maxwell-capacitance-matrix-log.svg" class="img-fluid figure-img" style="width:80.0%"></p>
@@ -23473,7 +23479,7 @@ Figure&nbsp;29: The plate <code>P</code> is left to a model, the wires <code>A</
 </figcaption>
 </figure>
 </div>
-<p><a href="#tbl-exclusion-removed-geometry" class="quarto-xref">Table&nbsp;48</a> has this for small layouts of <code>ihp-sg13g2</code>, in <code>--mode CC</code>, with FasterCap in brackets. FasterCap is no reference here, it only shows the same trend. “Coupling dropped” keeps the shape as a shield, but leaves out all of its capacitances, also those to the wires.</p>
+<p><a href="#tbl-exclusion-removed-geometry" class="quarto-xref">Table&nbsp;48</a> has this for small layouts of <code>ihp-sg13g2</code>, in <code>--mode CC</code>, with FasterCap in brackets. FasterCap is no reference here, it only shows the same trend. “Coupling dropped” keeps the shape as a shield, but leaves out all of its capacitances, also those to the wires. The values are from the design study of <a href="https://github.com/iic-jku/kpex/issues/401">#401</a>, with <code>klayout-pex</code> 0.6.17. They predate the corrected sidewall capacitance (<a href="https://github.com/iic-jku/kpex/pull/524">#524</a>) and capacitance tables (<a href="https://github.com/iic-jku/kpex/pull/525">#525</a>) of <code>klayout-pex</code> 0.9.0, so they only show the trend.</p>
 <div id="tbl-exclusion-removed-geometry" class="quarto-float quarto-figure quarto-figure-center anchored" data-tbl-colwidths="[47,9,12,16,16]">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-exclusion-removed-geometry-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -23696,17 +23702,17 @@ Table&nbsp;50: Extracted values of <code>exclusion_wire_through</code>
 <tbody>
 <tr class="odd">
 <td style="text-align: left;"><code>ignore</code></td>
-<td style="text-align: left;"><code>A,B</code> ↔︎ <code>VSUBS</code> 5.327 fF</td>
+<td style="text-align: left;"><code>A,B</code> ↔︎ <code>sub!</code> 5.335 fF</td>
 <td style="text-align: left;"><code>A</code> ↔︎ <code>B</code> 2.596 Ω</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>tie</code></td>
-<td style="text-align: left;"><code>A,B</code> ↔︎ <code>VSUBS</code> 3.593 fF</td>
+<td style="text-align: left;"><code>A,B</code> ↔︎ <code>sub!</code> 3.599 fF</td>
 <td style="text-align: left;"><code>A</code> ↔︎ <code>A,B</code> 0.858 Ω, <code>A,B</code> ↔︎ <code>B</code> 0.858 Ω</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>ports</code></td>
-<td style="text-align: left;"><code>A,B</code> ↔︎ <code>VSUBS</code> 3.593 fF</td>
+<td style="text-align: left;"><code>A,B</code> ↔︎ <code>sub!</code> 3.599 fF</td>
 <td style="text-align: left;"><code>A</code> ↔︎ <code>A_B__m0_0</code> 0.858 Ω, <code>A_B__m0_1</code> ↔︎ <code>B</code> 0.858 Ω</td>
 </tr>
 </tbody>
@@ -23719,8 +23725,8 @@ Table&nbsp;50: Extracted values of <code>exclusion_wire_through</code>
 <h4 data-number="8.3.4.2" class="anchored" data-anchor-id="sec-kpex-2_5D-exclusion-ignore"><span class="header-section-number">8.3.4.2</span> <code>ignore</code></h4>
 <p>What is within a marker is extracted like the rest of the layout. This is the default, as <a href="#fig-exclusion-wire-through-ignore-schematic" class="quarto-xref">Figure&nbsp;32</a> shows:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode numberSource spice number-lines code-with-copy"><code class="sourceCode"><span id="cb44-1"><a href="#cb44-1" aria-label="1"></a>.SUBCKT exclusion_wire_through A B sub!</span>
-<span id="cb44-2"><a href="#cb44-2" aria-label="2"></a>Cext_1 A sub! 2.66364f</span>
-<span id="cb44-3"><a href="#cb44-3" aria-label="3"></a>Cext_2 B sub! 2.66364f</span>
+<span id="cb44-2"><a href="#cb44-2" aria-label="2"></a>Cext_1 A sub! 2.66761f</span>
+<span id="cb44-3"><a href="#cb44-3" aria-label="3"></a>Cext_2 B sub! 2.66761f</span>
 <span id="cb44-4"><a href="#cb44-4" aria-label="4"></a>Rext_1 A A|B 0.001</span>
 <span id="cb44-5"><a href="#cb44-5" aria-label="5"></a>Rext_2 A B 2.596</span>
 <span id="cb44-6"><a href="#cb44-6" aria-label="6"></a>.ENDS exclusion_wire_through</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -23743,9 +23749,9 @@ Figure&nbsp;32: The netlist of <code>exclusion_wire_through</code> with <code>ig
 <h4 data-number="8.3.4.3" class="anchored" data-anchor-id="sec-kpex-2_5D-exclusion-tie"><span class="header-section-number">8.3.4.3</span> <code>tie</code></h4>
 <p>What is within a marker has no parasitics, and each net stays connected across it, so that the netlist simulates without a model. It’s useful to see what the rest of a layout adds, or if a model is only needed for some of the analyses (<a href="#fig-exclusion-wire-through-tie-schematic" class="quarto-xref">Figure&nbsp;33</a>):</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode numberSource spice number-lines code-with-copy"><code class="sourceCode"><span id="cb45-1"><a href="#cb45-1" aria-label="1"></a>.SUBCKT exclusion_wire_through A B sub!</span>
-<span id="cb45-2"><a href="#cb45-2" aria-label="2"></a>Cext_1 A sub! 0.951336f</span>
-<span id="cb45-3"><a href="#cb45-3" aria-label="3"></a>Cext_2 A|B sub! 1.69065f</span>
-<span id="cb45-4"><a href="#cb45-4" aria-label="4"></a>Cext_3 B sub! 0.951336f</span>
+<span id="cb45-2"><a href="#cb45-2" aria-label="2"></a>Cext_1 A sub! 0.952776f</span>
+<span id="cb45-3"><a href="#cb45-3" aria-label="3"></a>Cext_2 A|B sub! 1.69315f</span>
+<span id="cb45-4"><a href="#cb45-4" aria-label="4"></a>Cext_3 B sub! 0.952776f</span>
 <span id="cb45-5"><a href="#cb45-5" aria-label="5"></a>Rext_1 A A|B 0.857956</span>
 <span id="cb45-6"><a href="#cb45-6" aria-label="6"></a>Rext_2 A|B B 0.858</span>
 <span id="cb45-7"><a href="#cb45-7" aria-label="7"></a>.ENDS exclusion_wire_through</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -23786,10 +23792,10 @@ Figure&nbsp;34: Test pattern <code>exclusion_stubs</code>
 <h4 data-number="8.3.4.4" class="anchored" data-anchor-id="sec-kpex-2_5D-exclusion-ports"><span class="header-section-number">8.3.4.4</span> <code>ports</code></h4>
 <p>Each cut of a net at a marker is a port of the netlist, for a model to connect (<a href="#fig-exclusion-wire-through-ports-schematic" class="quarto-xref">Figure&nbsp;35</a>):</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode numberSource spice number-lines code-with-copy"><code class="sourceCode"><span id="cb46-1"><a href="#cb46-1" aria-label="1"></a>.SUBCKT exclusion_wire_through A A_B__m0_0 A_B__m0_1 B sub!</span>
-<span id="cb46-2"><a href="#cb46-2" aria-label="2"></a>Cext_1 A sub! 0.951336f</span>
-<span id="cb46-3"><a href="#cb46-3" aria-label="3"></a>Cext_2 A_B__m0_0 sub! 0.845326f</span>
-<span id="cb46-4"><a href="#cb46-4" aria-label="4"></a>Cext_3 A_B__m0_1 sub! 0.845326f</span>
-<span id="cb46-5"><a href="#cb46-5" aria-label="5"></a>Cext_4 B sub! 0.951336f</span>
+<span id="cb46-2"><a href="#cb46-2" aria-label="2"></a>Cext_1 A sub! 0.952776f</span>
+<span id="cb46-3"><a href="#cb46-3" aria-label="3"></a>Cext_2 A_B__m0_0 sub! 0.846574f</span>
+<span id="cb46-4"><a href="#cb46-4" aria-label="4"></a>Cext_3 A_B__m0_1 sub! 0.846574f</span>
+<span id="cb46-5"><a href="#cb46-5" aria-label="5"></a>Cext_4 B sub! 0.952776f</span>
 <span id="cb46-6"><a href="#cb46-6" aria-label="6"></a>Rext_1 A A|B 0.001</span>
 <span id="cb46-7"><a href="#cb46-7" aria-label="7"></a>Rext_2 A A_B__m0_0 0.857956</span>
 <span id="cb46-8"><a href="#cb46-8" aria-label="8"></a>Rext_3 A_B__m0_1 B 0.858</span>
@@ -23854,14 +23860,14 @@ Table&nbsp;51: Capacitance between the wires of <code>exclusion_hairpin</code>
 <tr class="odd">
 <td style="text-align: left;">from the pin of <code>A</code> to the pin of <code>B</code></td>
 <td style="text-align: right;"></td>
-<td style="text-align: right;">0.147 fF</td>
-<td style="text-align: right;">0.147 fF</td>
+<td style="text-align: right;">0.331 fF</td>
+<td style="text-align: right;">0.331 fF</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">between the cuts</td>
 <td style="text-align: right;"></td>
-<td style="text-align: right;">0.142 fF</td>
-<td style="text-align: right;">0.142 fF</td>
+<td style="text-align: right;">0.320 fF</td>
+<td style="text-align: right;">0.320 fF</td>
 </tr>
 </tbody>
 </table>
@@ -23872,7 +23878,7 @@ Table&nbsp;51: Capacitance between the wires of <code>exclusion_hairpin</code>
 </section>
 <section id="sec-kpex-2_5D-exclusion-checking-a-model" class="level5" data-number="8.3.4.4.2">
 <h5 data-number="8.3.4.4.2" class="anchored" data-anchor-id="sec-kpex-2_5D-exclusion-checking-a-model"><span class="header-section-number">8.3.4.4.2</span> Checking a Model</h5>
-<p>To check that a model fits, a test extracts the part of the wire within the marker on its own, as a stand-in for a model, connects it between the ports, and compares the port admittance in <code>ngspice</code> with the one of the flat extraction. They differ by 2.3 %, by the fringe of that part at the cuts, where the flat wire has no edges.</p>
+<p>To check that a model fits, a test extracts the part of the wire within the marker on its own, as a stand-in for a model, connects it between the ports, and compares the port admittance in <code>ngspice</code> with the one of the flat extraction. They differ by 2.4 %, by the fringe of that part at the cuts, where the flat wire has no edges.</p>
 </section>
 </section>
 </section>
@@ -23914,19 +23920,19 @@ Table&nbsp;52: Capacitances of <code>exclusion_plate_neighbor</code>
 <tbody>
 <tr class="odd">
 <td style="text-align: left;"><code>N</code> ↔︎ <code>P</code></td>
-<td style="text-align: right;">1.478</td>
-<td style="text-align: right;">1.478</td>
+<td style="text-align: right;">2.125</td>
+<td style="text-align: right;">2.125</td>
 <td style="text-align: left;">out and in</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><code>N</code> ↔︎ <code>VSUBS</code></td>
-<td style="text-align: right;">3.568</td>
-<td style="text-align: right;">3.568</td>
+<td style="text-align: left;"><code>N</code> ↔︎ <code>sub!</code></td>
+<td style="text-align: right;">3.574</td>
+<td style="text-align: right;">3.574</td>
 <td style="text-align: left;">out and substrate</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;"><code>P</code> ↔︎ <code>VSUBS</code></td>
-<td style="text-align: right;">6.720</td>
+<td style="text-align: left;"><code>P</code> ↔︎ <code>sub!</code></td>
+<td style="text-align: right;">6.724</td>
 <td style="text-align: right;"></td>
 <td style="text-align: left;">in and substrate</td>
 </tr>
@@ -23935,11 +23941,11 @@ Table&nbsp;52: Capacitances of <code>exclusion_plate_neighbor</code>
 </div>
 </figure>
 </div>
-<p>Without a label on the plate, in <code>exclusion_floating_plate_neighbor</code>, nothing connects it to the netlist, so that the capacitance to it goes to the substrate: <code>N</code> ↔︎ <code>VSUBS</code> is 5.045 fF.</p>
+<p>Without a label on the plate, in <code>exclusion_floating_plate_neighbor</code>, nothing connects it to the netlist, so that the capacitance to it goes to the substrate: <code>N</code> ↔︎ <code>sub!</code> is 5.699 fF.</p>
 </section>
 <section id="two-markers" class="level4" data-number="8.3.5.2">
 <h4 data-number="8.3.5.2" class="anchored" data-anchor-id="two-markers"><span class="header-section-number">8.3.5.2</span> Two Markers</h4>
-<p>Two such plates <code>P</code> and <code>Q</code>, 0.5 µm apart. With a marker each (<code>exclusion_plates_2_markers</code>), they keep their 0.828 fF to each other, as neither model has it. With one marker over both (<code>exclusion_plates_1_marker</code>), the netlist has no capacitances at all.</p>
+<p>Two such plates <code>P</code> and <code>Q</code>, 0.5 µm apart. With a marker each (<code>exclusion_plates_2_markers</code>), they keep their 1.458 fF to each other, as neither model has it. With one marker over both (<code>exclusion_plates_1_marker</code>), the netlist has no capacitances at all.</p>
 </section>
 <section id="vias" class="level4" data-number="8.3.5.3">
 <h4 data-number="8.3.5.3" class="anchored" data-anchor-id="vias"><span class="header-section-number">8.3.5.3</span> Vias</h4>
@@ -23996,7 +24002,8 @@ Figure&nbsp;38: Test pattern <code>exclusion_nmos_diode2</code>
 </div>
 </div>
 <p>With <code>tie</code>, its terminals are on the nodes of the metal within the marker. With <code>ports</code>, each terminal is a port of its own, as the model connects them:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode numberSource spice number-lines code-with-copy"><code class="sourceCode"><span id="cb47-1"><a href="#cb47-1" aria-label="1"></a>X$1 VSS__m0_2 VDD__m0_4 VDD__m0_5 sub! sg13_lv_nmos w=1.5e-07 l=1.7e-07</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode numberSource spice number-lines code-with-copy"><code class="sourceCode"><span id="cb47-1"><a href="#cb47-1" aria-label="1"></a>X$1 VSS__m0_2 VDD__m0_4 VDD__m0_5 sub! sg13_lv_nmos w=1.5e-07 l=1.7e-07</span>
+<span id="cb47-2"><a href="#cb47-2" aria-label="2"></a>+ as=9.675e-14 ad=9.825e-14 ps=1.29e-06 pd=1.31e-06</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The bulk stays on the substrate, which is no conductor of the resistance network.</p>
 </section>
 </section>
@@ -24038,37 +24045,37 @@ Table&nbsp;54: Markers of a layer and of a pair on <code>exclusion_plate_between
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>A</code> ↔︎ <code>P</code></td>
-<td style="text-align: right;">4.363</td>
-<td style="text-align: right;">4.363</td>
+<td style="text-align: right;">4.399</td>
+<td style="text-align: right;">4.399</td>
 <td style="text-align: right;">0.198</td>
-<td style="text-align: right;">4.363</td>
+<td style="text-align: right;">4.399</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>B</code> ↔︎ <code>P</code></td>
-<td style="text-align: right;">4.831</td>
-<td style="text-align: right;">4.831</td>
-<td style="text-align: right;">4.831</td>
-<td style="text-align: right;">4.831</td>
+<td style="text-align: right;">4.833</td>
+<td style="text-align: right;">4.833</td>
+<td style="text-align: right;">4.833</td>
+<td style="text-align: right;">4.833</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><code>A</code> ↔︎ <code>VSUBS</code></td>
-<td style="text-align: right;">5.437</td>
-<td style="text-align: right;">5.437</td>
-<td style="text-align: right;">5.437</td>
-<td style="text-align: right;">5.437</td>
+<td style="text-align: left;"><code>A</code> ↔︎ <code>sub!</code></td>
+<td style="text-align: right;">5.441</td>
+<td style="text-align: right;">5.441</td>
+<td style="text-align: right;">5.441</td>
+<td style="text-align: right;">5.441</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;"><code>B</code> ↔︎ <code>VSUBS</code></td>
-<td style="text-align: right;">1.862</td>
-<td style="text-align: right;">1.862</td>
-<td style="text-align: right;">1.862</td>
-<td style="text-align: right;">1.862</td>
+<td style="text-align: left;"><code>B</code> ↔︎ <code>sub!</code></td>
+<td style="text-align: right;">1.875</td>
+<td style="text-align: right;">1.875</td>
+<td style="text-align: right;">1.875</td>
+<td style="text-align: right;">1.875</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><code>P</code> ↔︎ <code>VSUBS</code></td>
-<td style="text-align: right;">6.701</td>
+<td style="text-align: left;"><code>P</code> ↔︎ <code>sub!</code></td>
+<td style="text-align: right;">6.706</td>
 <td style="text-align: right;"></td>
-<td style="text-align: right;">6.701</td>
+<td style="text-align: right;">6.706</td>
 <td style="text-align: right;"></td>
 </tr>
 </tbody>
@@ -24170,19 +24177,19 @@ Figure&nbsp;39: Test pattern <code>cut_block_with_mos</code>, as drawn, and spli
 </figcaption>
 </figure>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode numberSource spice number-lines code-with-copy"><code class="sourceCode"><span id="cb48-1"><a href="#cb48-1" aria-label="1"></a>.SUBCKT cut_block_with_mos A X__VSS B X__VDD sub! R</span>
-<span id="cb48-2"><a href="#cb48-2" aria-label="2"></a>Cext_1 A B 0.397445f</span>
-<span id="cb48-3"><a href="#cb48-3" aria-label="3"></a>Cext_2 A R 0.016564f</span>
-<span id="cb48-4"><a href="#cb48-4" aria-label="4"></a>Cext_3 A sub! 0.197343f</span>
-<span id="cb48-5"><a href="#cb48-5" aria-label="5"></a>Cext_4 A X__VDD 0.07352f</span>
-<span id="cb48-6"><a href="#cb48-6" aria-label="6"></a>Cext_5 B R 0.0584666f</span>
-<span id="cb48-7"><a href="#cb48-7" aria-label="7"></a>Cext_6 B sub! 0.221065f</span>
-<span id="cb48-8"><a href="#cb48-8" aria-label="8"></a>Cext_7 R sub! 1.40824f</span>
-<span id="cb48-9"><a href="#cb48-9" aria-label="9"></a>Cext_8 R X__VDD 0.194269f</span>
-<span id="cb48-10"><a href="#cb48-10" aria-label="10"></a>Cext_9 R X__VSS 0.0809391f</span>
-<span id="cb48-11"><a href="#cb48-11" aria-label="11"></a>Cext_10 sub! X__VDD 0.178802f</span>
-<span id="cb48-12"><a href="#cb48-12" aria-label="12"></a>Cext_11 sub! X__VSS 0.178581f</span>
-<span id="cb48-13"><a href="#cb48-13" aria-label="13"></a>Cext_12 X__VDD X__VSS 0.4502f</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode numberSource spice number-lines code-with-copy"><code class="sourceCode"><span id="cb48-1"><a href="#cb48-1" aria-label="1"></a>.SUBCKT cut_block_with_mos A B R sub! X__VDD X__VSS</span>
+<span id="cb48-2"><a href="#cb48-2" aria-label="2"></a>Cext_1 A B 0.518814f</span>
+<span id="cb48-3"><a href="#cb48-3" aria-label="3"></a>Cext_2 A R 0.0165891f</span>
+<span id="cb48-4"><a href="#cb48-4" aria-label="4"></a>Cext_3 A sub! 0.197709f</span>
+<span id="cb48-5"><a href="#cb48-5" aria-label="5"></a>Cext_4 A X__VDD 0.0959711f</span>
+<span id="cb48-6"><a href="#cb48-6" aria-label="6"></a>Cext_5 B R 0.0590653f</span>
+<span id="cb48-7"><a href="#cb48-7" aria-label="7"></a>Cext_6 B sub! 0.221478f</span>
+<span id="cb48-8"><a href="#cb48-8" aria-label="8"></a>Cext_7 R sub! 1.42008f</span>
+<span id="cb48-9"><a href="#cb48-9" aria-label="9"></a>Cext_8 R X__VDD 0.196335f</span>
+<span id="cb48-10"><a href="#cb48-10" aria-label="10"></a>Cext_9 R X__VSS 0.0816597f</span>
+<span id="cb48-11"><a href="#cb48-11" aria-label="11"></a>Cext_10 X__VDD sub! 0.179131f</span>
+<span id="cb48-12"><a href="#cb48-12" aria-label="12"></a>Cext_11 X__VDD X__VSS 0.589344f</span>
+<span id="cb48-13"><a href="#cb48-13" aria-label="13"></a>Cext_12 X__VSS sub! 0.178909f</span>
 <span id="cb48-14"><a href="#cb48-14" aria-label="14"></a>Rext_1 A X__VSS 2.86</span>
 <span id="cb48-15"><a href="#cb48-15" aria-label="15"></a>Rext_2 B X__VDD 2.86</span>
 <span id="cb48-16"><a href="#cb48-16" aria-label="16"></a>.ENDS cut_block_with_mos</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -24196,7 +24203,7 @@ Figure&nbsp;39: Test pattern <code>cut_block_with_mos</code>, as drawn, and spli
 <li>it has no capacitance to the substrate</li>
 <li>the capacitances between it and other nets stay, as they are the load of those nets, also between two excluded nets, and to a well of another net</li>
 </ul>
-<p><code>exclusion_plate_neighbor</code> with <code>--exclude-net P</code> gives the values of <code>tie</code> in <a href="#tbl-exclusion-plate-neighbor" class="quarto-xref">Table&nbsp;52</a>, without needing a marker or a GDS. <code>exclusion_nmos_diode2</code> with <code>--exclude-net 'V*'</code> in <code>--mode RC</code> has no resistor at all, and only 0.492 fF between <code>VDD</code> and <code>VSS</code>.</p>
+<p><code>exclusion_plate_neighbor</code> with <code>--exclude-net P</code> gives the values of <code>tie</code> in <a href="#tbl-exclusion-plate-neighbor" class="quarto-xref">Table&nbsp;52</a>, without needing a marker or a GDS. <code>exclusion_nmos_diode2</code> with <code>--exclude-net 'V*'</code> in <code>--mode RC</code> has no resistor at all, and only 0.615 fF between <code>VDD</code> and <code>VSS</code>.</p>
 <p>The values of the nets around it are as without the option, as the net stays in the field model. Unlike with a block, this goes by the name of the net, so that a large grid doesn’t slow down the extraction.</p>
 </section>
 <section id="sec-kpex-2_5D-exclusion-field-solvers" class="level3" data-number="8.3.9">
@@ -24343,9 +24350,9 @@ Table&nbsp;56: A wire under the coil of <code>inductor2</code>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>Y</code> to substrate</td>
-<td style="text-align: right;">7.044 fF</td>
-<td style="text-align: right;">1.532 fF</td>
-<td style="text-align: right;">1.532 fF</td>
+<td style="text-align: right;">7.096 fF</td>
+<td style="text-align: right;">1.543 fF</td>
+<td style="text-align: right;">1.543 fF</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>LA</code>, <code>LB</code></td>
@@ -24386,28 +24393,28 @@ Figure&nbsp;41: Test pattern <code>cut_coil</code>
 </div>
 </div>
 <p>With <code>kpex extract --pdk ihp-sg13g2 --gds cut_coil.gds.gz --2.5D --mode RC --cut coil=xind --cut-keep-net VDD</code>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode numberSource spice number-lines code-with-copy"><code class="sourceCode"><span id="cb49-1"><a href="#cb49-1" aria-label="1"></a>.SUBCKT cut_coil OSCN OSCP VCT xind__CT xind__LA xind__LB VC VDD sub!</span>
-<span id="cb49-2"><a href="#cb49-2" aria-label="2"></a>Cext_1 OSCN sub! 1.04552f</span>
-<span id="cb49-3"><a href="#cb49-3" aria-label="3"></a>Cext_2 OSCP sub! 1.04552f</span>
-<span id="cb49-4"><a href="#cb49-4" aria-label="4"></a>Cext_3 VC VDD 2.1086f</span>
-<span id="cb49-5"><a href="#cb49-5" aria-label="5"></a>Cext_4 VC sub! 8.43019f</span>
-<span id="cb49-6"><a href="#cb49-6" aria-label="6"></a>Cext_5 VC xind__CT 0.89613f</span>
-<span id="cb49-7"><a href="#cb49-7" aria-label="7"></a>Cext_6 VC xind__LA 0.398954f</span>
-<span id="cb49-8"><a href="#cb49-8" aria-label="8"></a>Cext_7 VC xind__LB 0.398954f</span>
-<span id="cb49-9"><a href="#cb49-9" aria-label="9"></a>Cext_8 VCT sub! 1.17194f</span>
-<span id="cb49-10"><a href="#cb49-10" aria-label="10"></a>Cext_9 VDD sub! 30.0624f</span>
-<span id="cb49-11"><a href="#cb49-11" aria-label="11"></a>Cext_10 VDD xind__LA 0.110313f</span>
-<span id="cb49-12"><a href="#cb49-12" aria-label="12"></a>Cext_11 VDD xind__LB 0.110313f</span>
-<span id="cb49-13"><a href="#cb49-13" aria-label="13"></a>Cext_12 sub! xind__CT 0.925084f</span>
-<span id="cb49-14"><a href="#cb49-14" aria-label="14"></a>Cext_13 sub! xind__LA 0.703486f</span>
-<span id="cb49-15"><a href="#cb49-15" aria-label="15"></a>Cext_14 sub! xind__LB 0.703486f</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode numberSource spice number-lines code-with-copy"><code class="sourceCode"><span id="cb49-1"><a href="#cb49-1" aria-label="1"></a>.SUBCKT cut_coil OSCN OSCP sub! VC VCT VDD xind__CT xind__LA xind__LB</span>
+<span id="cb49-2"><a href="#cb49-2" aria-label="2"></a>Cext_1 OSCN sub! 1.13183f</span>
+<span id="cb49-3"><a href="#cb49-3" aria-label="3"></a>Cext_2 OSCP sub! 1.13183f</span>
+<span id="cb49-4"><a href="#cb49-4" aria-label="4"></a>Cext_3 sub! xind__CT 0.937854f</span>
+<span id="cb49-5"><a href="#cb49-5" aria-label="5"></a>Cext_4 sub! xind__LA 0.756713f</span>
+<span id="cb49-6"><a href="#cb49-6" aria-label="6"></a>Cext_5 sub! xind__LB 0.756713f</span>
+<span id="cb49-7"><a href="#cb49-7" aria-label="7"></a>Cext_6 VC sub! 8.49339f</span>
+<span id="cb49-8"><a href="#cb49-8" aria-label="8"></a>Cext_7 VC VDD 2.11406f</span>
+<span id="cb49-9"><a href="#cb49-9" aria-label="9"></a>Cext_8 VC xind__CT 0.898634f</span>
+<span id="cb49-10"><a href="#cb49-10" aria-label="10"></a>Cext_9 VC xind__LA 0.417525f</span>
+<span id="cb49-11"><a href="#cb49-11" aria-label="11"></a>Cext_10 VC xind__LB 0.417525f</span>
+<span id="cb49-12"><a href="#cb49-12" aria-label="12"></a>Cext_11 VCT sub! 1.18874f</span>
+<span id="cb49-13"><a href="#cb49-13" aria-label="13"></a>Cext_12 VDD sub! 30.4576f</span>
+<span id="cb49-14"><a href="#cb49-14" aria-label="14"></a>Cext_13 VDD xind__LA 0.119008f</span>
+<span id="cb49-15"><a href="#cb49-15" aria-label="15"></a>Cext_14 VDD xind__LB 0.119008f</span>
 <span id="cb49-16"><a href="#cb49-16" aria-label="16"></a>Rext_1 OSCN OSCN|OSCP|VCT 0.001</span>
 <span id="cb49-17"><a href="#cb49-17" aria-label="17"></a>Rext_2 OSCN xind__LB 0.0348333333333</span>
 <span id="cb49-18"><a href="#cb49-18" aria-label="18"></a>Rext_3 OSCP xind__LA 0.0348333333333</span>
 <span id="cb49-19"><a href="#cb49-19" aria-label="19"></a>Rext_4 VCT xind__CT 0.0855</span>
 <span id="cb49-20"><a href="#cb49-20" aria-label="20"></a>.ENDS cut_coil</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The model goes between the ports, in the netlist that includes this one:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode numberSource spice number-lines code-with-copy"><code class="sourceCode"><span id="cb50-1"><a href="#cb50-1" aria-label="1"></a>XCORE OSCN OSCP VCT xind__CT xind__LA xind__LB VC VDD 0 cut_coil</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb50"><pre class="sourceCode numberSource spice number-lines code-with-copy"><code class="sourceCode"><span id="cb50-1"><a href="#cb50-1" aria-label="1"></a>XCORE OSCN OSCP 0 VC VCT VDD xind__CT xind__LA xind__LB cut_coil</span>
 <span id="cb50-2"><a href="#cb50-2" aria-label="2"></a>XL xind__LA xind__LB xind__CT coil_em_model</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>--mode CC</code> shows what is left out, with the net of the coil being <code>OSCN,OSCP,VCT</code>:</p>
 <div id="tbl-cut-coil" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -24426,34 +24433,34 @@ Table&nbsp;57: Capacitances of <code>cut_coil</code>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">coil ↔︎ <code>VSUBS</code></td>
-<td style="text-align: right;">28.432</td>
-<td style="text-align: right;">5.595</td>
+<td style="text-align: left;">coil ↔︎ <code>sub!</code></td>
+<td style="text-align: right;">30.099</td>
+<td style="text-align: right;">5.904</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coil ↔︎ <code>VC</code></td>
-<td style="text-align: right;">1.694</td>
-<td style="text-align: right;">1.694</td>
+<td style="text-align: right;">1.734</td>
+<td style="text-align: right;">1.734</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coil ↔︎ <code>VDD</code></td>
-<td style="text-align: right;">0.221</td>
-<td style="text-align: right;">0.221</td>
+<td style="text-align: right;">0.238</td>
+<td style="text-align: right;">0.238</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>VC</code> ↔︎ <code>VDD</code></td>
-<td style="text-align: right;">2.109</td>
-<td style="text-align: right;">2.109</td>
+<td style="text-align: right;">2.114</td>
+<td style="text-align: right;">2.114</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;"><code>VC</code> ↔︎ <code>VSUBS</code></td>
-<td style="text-align: right;">8.430</td>
-<td style="text-align: right;">8.430</td>
+<td style="text-align: left;"><code>VC</code> ↔︎ <code>sub!</code></td>
+<td style="text-align: right;">8.493</td>
+<td style="text-align: right;">8.493</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><code>VDD</code> ↔︎ <code>VSUBS</code></td>
-<td style="text-align: right;">30.062</td>
-<td style="text-align: right;">30.062</td>
+<td style="text-align: left;"><code>VDD</code> ↔︎ <code>sub!</code></td>
+<td style="text-align: right;">30.458</td>
+<td style="text-align: right;">30.458</td>
 </tr>
 </tbody>
 </table>
@@ -24504,19 +24511,19 @@ Table&nbsp;58: Capacitances of <code>exclusion_coil_guard_ring</code>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;">coil ↔︎ <code>VSUBS</code></td>
-<td style="text-align: right;">28.432</td>
-<td style="text-align: right;">6.117</td>
+<td style="text-align: left;">coil ↔︎ <code>sub!</code></td>
+<td style="text-align: right;">30.099</td>
+<td style="text-align: right;">6.454</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">coil ↔︎ <code>VC</code></td>
-<td style="text-align: right;">1.658</td>
-<td style="text-align: right;">1.658</td>
+<td style="text-align: right;">1.698</td>
+<td style="text-align: right;">1.698</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">coil ↔︎ <code>VDD</code></td>
-<td style="text-align: right;">0.221</td>
-<td style="text-align: right;">0.221</td>
+<td style="text-align: right;">0.238</td>
+<td style="text-align: right;">0.238</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>VC</code> ↔︎ <code>VDD</code></td>
@@ -24524,14 +24531,14 @@ Table&nbsp;58: Capacitances of <code>exclusion_coil_guard_ring</code>
 <td style="text-align: right;">0.056</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;"><code>VC</code> ↔︎ <code>VSUBS</code></td>
-<td style="text-align: right;">8.430</td>
-<td style="text-align: right;">8.430</td>
+<td style="text-align: left;"><code>VC</code> ↔︎ <code>sub!</code></td>
+<td style="text-align: right;">8.493</td>
+<td style="text-align: right;">8.493</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><code>VDD</code> ↔︎ <code>VSUBS</code></td>
-<td style="text-align: right;">29.917</td>
-<td style="text-align: right;">29.917</td>
+<td style="text-align: left;"><code>VDD</code> ↔︎ <code>sub!</code></td>
+<td style="text-align: right;">30.308</td>
+<td style="text-align: right;">30.308</td>
 </tr>
 </tbody>
 </table>
@@ -24841,7 +24848,7 @@ Table&nbsp;61: Extraction modes and their electrical meaning
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb59-1"><a href="#cb59-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--2.5D</span> <span class="at">--mode</span> RC <span class="dt">\</span></span>
 <span id="cb59-2"><a href="#cb59-2" aria-label="2"></a>  <span class="at">--coupling</span> grounded <span class="at">--blackbox</span> y <span class="dt">\</span></span>
 <span id="cb59-3"><a href="#cb59-3" aria-label="3"></a>  <span class="at">--gds</span> layout.gds <span class="at">--out-netlist</span> layout-rc.spice</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The reference is the extracted substrate net, or <code>VSUBS</code> when no substrate net is available. It is not implicitly SPICE node <code>0</code>. Connect the exported reference to the intended testbench potential.</p>
+<p>The reference is the extracted substrate net, or the substrate net the tech info names when the layout has none (e.g.&nbsp;<code>sky130_gnd</code>). It is not implicitly SPICE node <code>0</code>. Connect the exported reference to the intended testbench potential.</p>
 </section>
 <section id="sec-coupling-floating" class="level2" data-number="9.2">
 <h2 data-number="9.2" class="anchored" data-anchor-id="sec-coupling-floating"><span class="header-section-number">9.2</span> Eliminating Floating Conductors First</h2>
@@ -25604,6 +25611,7 @@ Note
 </ul></li>
 <li><code>KPEX/2.5D</code> halo is set to <code>--halo=100000</code></li>
 <li>The test patterns <code>overlap_shield_same_net_*</code> and <code>plate_20um_x_20um_li1_over_*</code> were compared with <code>MAGIC 8.3.681</code> without debug logging, so their <code>MAGIC</code> capacitances are given per net pair.</li>
+<li><code>VSUBS</code> is the substrate node of <code>MAGIC</code>, and was the one of <code>KPEX/2.5D</code> up to <code>klayout-pex</code> 0.13. It is <code>sky130_gnd</code> now, the substrate net of the LVS netlist (<a href="https://github.com/iic-jku/kpex/issues/707">#707</a>).</li>
 </ul>
 </div>
 </div>
@@ -26938,7 +26946,7 @@ Note
 <ul>
 <li><code>MAGIC</code> makes the p-tap part of its substrate node (<code>substrate *ppdiff,…</code> of the sky130A tech), whose area gets the field’s <span class="math inline">\(36.99\,aF/\mu m^2\)</span> (<span class="math inline">\(14.80\,fF\)</span>), but its fringe the diffusion’s: <span class="math inline">\(18.31\,fF\)</span> to the one node <code>VSS</code>.</li>
 <li><code>KPEX/2.5D</code> has the p-tap as diffusion, the same stack as the source/drain, like the n-tap: <span class="math inline">\(55.3\,aF/\mu m^2\)</span> (<span class="math inline">\(22.12\,fF\)</span>).</li>
-<li>In the sky130A LVS deck, the p-tap (<code>VSS</code>) and the substrate (<code>VSUBS</code>) are different nets, <code>MAGIC</code> joins them.</li>
+<li>In the sky130A LVS deck, the p-tap (<code>VSS</code>) and the substrate (<code>sky130_gnd</code>) are different nets, <code>MAGIC</code> joins them.</li>
 <li>Up to <a href="https://github.com/iic-jku/kpex/issues/301">#301</a>, <code>KPEX/2.5D</code> had <code>li1</code> over the field: <code>A</code> ↔︎ <code>VSUBS</code> <span class="math inline">\(18.05\,fF\)</span>.</li>
 </ul>
 </div>
@@ -29946,13 +29954,13 @@ Yu, Wenjian, Mengsheng Zhang, and Zeyi Wang. 2006. <span>“Efficient 3-d Extrac
 </section><section class="quarto-appendix-contents" id="quarto-reuse"><h2 class="anchored quarto-appendix-heading">Reuse</h2><div class="quarto-appendix-contents"><div>Apache-2.0 license</div></div></section><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{köhler2026,
   author = {Köhler, Martin},
   title = {KPEX {Documentation}},
-  date = {2026-12-04},
+  date = {2026-12-09},
   url = {https://iic-jku.github.io/kpex-website},
   doi = {10.5281/zenodo.17822519},
   langid = {en-US}
 }
 </code></pre><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-köhler2026" class="csl-entry quarto-appendix-citeas" role="listitem">
-Köhler, Martin. 2026. <span>“KPEX Documentation.”</span> December 4. <a href="https://doi.org/10.5281/zenodo.17822519">https://doi.org/10.5281/zenodo.17822519</a>.
+Köhler, Martin. 2026. <span>“KPEX Documentation.”</span> December 9. <a href="https://doi.org/10.5281/zenodo.17822519">https://doi.org/10.5281/zenodo.17822519</a>.
 </div></div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
