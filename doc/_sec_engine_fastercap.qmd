@@ -68,6 +68,8 @@ The corresponding schematic representation of @fig-fastercap-maxwell-capacitance
 A Maxwell capacitance matrix [@Maxwell_1873] provides the relation between voltages on a set of conductors and the charges on these conductors, as described by the `FasterCap` author in the white paper [@fastfieldsolvers-maxwell-capacitance-matrix].
 
 `FasterCap` log output prints the Maxwell capacitance matrix (one for each iteration/refinement).
+The log and its interpretation below are of an earlier version of `KPEX`, which named the substrate `VSUBS`.
+`KPEX` now names it after the substrate net of the LVS netlist, `SUB` for this MOM capacitor (@sec-first-steps-field-solver-whitebox).
 
 ![`FasterCap` Log Output: Maxwell Capacitance Matrix](figures/fastercap-maxwell-capacitance-matrix-log.svg){width=80%}
 

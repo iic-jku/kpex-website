@@ -30,7 +30,7 @@ with sd.Drawing(canvas='svg') as d:
     
     elm.Ground()
     C11 = elm.Capacitor().up().label('$C_{11}$').length(1)
-    N1 = flow.Circle(r=.9).label('$N1$\n"VSUBS"').right()
+    N1 = flow.Circle(r=.9).label('$N1$\n"SUB"').right()
     C12 = elm.Capacitor().right().label('$C_{12}$').at(N1.E).length(2)
     N2 = flow.Circle(r=.9).label('$N2$\n"C1"')
     C22 = elm.Capacitor().down().label('$C_{22}$').at(N2.S).length(1)
