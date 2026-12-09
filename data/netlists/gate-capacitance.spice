@@ -1,0 +1,17 @@
+Input capacitance and drain current of nfet_li1
+.lib /foss/pdks/sky130A/libs.tech/combined/sky130.lib.spice tt
+.subckt nfet_li1 S G D
+Xtail S G D 0 sky130_fd_pr__nfet_01v8 L=0.15 W=0.65
+.ends nfet_li1
+X1 0 g d nfet_li1
+Vg g 0 dc 0.9 ac 1
+Vd d 0 dc 0.9
+.control
+op
+let id = -i(vd)
+print id
+ac lin 1 1G 1G
+let cin = -imag(i(vg))/(2*pi*real(frequency))
+print cin
+.endc
+.end
