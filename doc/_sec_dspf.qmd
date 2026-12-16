@@ -130,7 +130,7 @@ The total capacitance of `D` is the one of `--mode RC`: `RC` distributes it over
 
 #### Reducing the DSPF Netlist {#sec-dspf-reduced}
 
-`--reduce` reduces the resistor networks of `--mode R` and `RC` in the DSPF netlist as in the SPICE netlist: both keep the same nodes, the ports and the device terminals among them.
+`--reduce` reduces the resistor networks of `--mode R` and `RC` in the DSPF netlist with the settings of the SPICE netlist: both keep the ports and the device terminals. Other nodes close to the time-constant threshold may remain in only one of them, as the SPICE netlist is reduced from its rounded values and the DSPF netlist from the extracted ones.
 
 ```bash
 kpex extract --pdk sky130A --2.5D --mode RC --blackbox y \
@@ -139,7 +139,7 @@ kpex extract --pdk sky130A --2.5D --mode RC --blackbox y \
   --out-netlist nfet_li1_ticer.dspf
 ```
 
-TICER eliminates the nodes whose time constant is at most `--reduce-tau`, `0.1p` by default. Of the 13 nodes, the 7 ports and device terminals remain. The block of `D` becomes:
+TICER can eliminate a node other than the ports and device terminals if its time constant is at most `--reduce-tau`, `0.1p` by default, and it has at most five neighbors through resistors. Of the 14 nodes of the DSPF netlist, the 8 ports and device terminals remain. The block of `D` becomes:
 
 ```text
 *|NET D 1.48653001218e-16
