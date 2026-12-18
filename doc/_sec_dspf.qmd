@@ -41,7 +41,7 @@ The netlist starts with its header and the subcircuit:
 *|DSPF 1.5
 *|DESIGN "nfet_li1"
 *|PROGRAM "KPEX"
-*|VERSION "0.14.0"
+*|VERSION "0.15.0"
 *|DIVIDER /
 *|DELIMITER :
 *|BUSBIT []
@@ -127,6 +127,41 @@ Rtie_1 D tail:D 1e-3
 {{< include /figures/dspf-net-cc-schematic.qmd >}}
 
 The total capacitance of `D` is the one of `--mode RC`: `RC` distributes it over the nodes of the resistor network (@fig-dspf-net-dspf).
+
+#### Reducing the DSPF Netlist {#sec-dspf-reduced}
+
+`--reduce` reduces the resistor networks of `--mode R` and `RC` in the DSPF netlist with the settings of the SPICE netlist: both keep the ports and the device terminals. Other nodes close to the time-constant threshold may remain in only one of them, as the SPICE netlist is reduced from its rounded values and the DSPF netlist from the extracted ones.
+
+```bash
+kpex extract --pdk sky130A --2.5D --mode RC --blackbox y \
+  --gds testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
+  --schematic ordered.spice --netlist-format dspf --reduce ticer \
+  --out-netlist nfet_li1_ticer.dspf
+```
+
+TICER can eliminate a node other than the ports and device terminals if its time constant is at most `--reduce-tau`, `0.1p` by default, and it has at most five neighbors through resistors. Of the 14 nodes of the DSPF netlist, the 8 ports and device terminals remain. The block of `D` becomes:
+
+```text
+*|NET D 1.48653001218e-16
+*|P (D X 0 0.8 1.145)
+*|I (tail:D tail D X 0 0.88 0.56)
+Cred_1 D G 4.44722605487e-17
+Cred_2 D tail:G 7.87700909109e-18
+Cred_3 D S 1.61375931969e-17
+Cred_4 D tail:S 8.69502107634e-18
+Cred_5 D sky130_gnd 5.06016258392e-17
+Cred_6 tail:D tail:G 2.17742877388e-18
+Cred_7 tail:D S 6.46475953326e-18
+Cred_8 tail:D tail:S 3.33760107673e-18
+Cred_9 tail:D sky130_gnd 8.88970208191e-18
+Rred_1 D tail:D 1.28979961934e2
+```
+
+{{< include /figures/dspf-net-reduced-schematic.qmd >}}
+
+- `Rred_1` replaces the four resistors of @fig-dspf-net-dspf, with the same 129 Ω from `D` to `tail:D`
+- The capacitors of the eliminated nodes moved to their neighbors, also on other nets: `Cred_2` connects `D` with the pin `tail:G`
+- The total capacitance of `D` is unchanged
 
 #### Names in DSPF {#sec-dspf-names}
 
@@ -259,12 +294,12 @@ Rtie_1 0 tail:B 1e-3
 | `gate-capacitance-annotated.spice` | 20.29 | 0.960 |
 : Measurements of the testbench without and with the parasitics {#tbl-dspf-annotate-results tbl-colwidths="[50,22,28]"}
 
-The examples were verified with `klayout-pex 0.14.0`, `KLayout 0.30.14` and `ngspice-47`.
+The examples were verified with `klayout-pex 0.15.0`, `KLayout 0.30.14` and `ngspice-47`.
 
 ### Limits {#sec-dspf-limits}
 
 - Only `--2.5D` writes DSPF netlists
-- The DSPF netlist is not reduced: `--netlist-format dspf` rejects `--reduce` other than `none`
+- `--check-frequency` checks the reduction of the SPICE netlist, not of the DSPF netlist
 - It needs the device model mappings of all devices: `--netlist-format dspf` rejects `--unmapped-devices keep`
 - The annotated devices have the parameters of the schematic, not those of the layout: the areas and perimeters of source and drain (`AS`, `AD`, `PS`, `PD`) of the instance section are not used
 - `netlist annotate` reads the subcircuit from the schematic file itself, not from files of its `.include` or `.lib` lines
