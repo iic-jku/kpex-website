@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Martin Köhler">
-<meta name="dcterms.date" content="2026-12-18">
+<meta name="dcterms.date" content="2026-12-19">
 
 <title>KPEX Documentation – KPEX</title>
 <style>
@@ -104,9 +104,9 @@ div.csl-indent {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-cea1e3c3e8609c9b819d27ab8b4d4940.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-7944b1da83676eb2a1d3be3e21a6b533.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-cea1e3c3e8609c9b819d27ab8b4d4940.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-a0550c5be170061d0e16de5545868e32.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-57d0df113b9b0ef32f3884c140ad9372.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-a0550c5be170061d0e16de5545868e32.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -671,7 +671,7 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#sec-plugin-api-importers-exporters" id="toc-sec-plugin-api-importers-exporters" class="nav-link" data-scroll-target="#sec-plugin-api-importers-exporters"><span class="header-section-number">13.2.1</span> PEX25D Importers and Exporters</a></li>
   <li><a href="#sec-plugin-api-using" id="toc-sec-plugin-api-using" class="nav-link" data-scroll-target="#sec-plugin-api-using"><span class="header-section-number">13.2.2</span> Using Plugins</a></li>
-  <li><a href="#sec-plugin-api-calibration" id="toc-sec-plugin-api-calibration" class="nav-link" data-scroll-target="#sec-plugin-api-calibration"><span class="header-section-number">13.2.3</span> Calibration Backends</a></li>
+  <li><a href="#sec-plugin-api-field-solvers" id="toc-sec-plugin-api-field-solvers" class="nav-link" data-scroll-target="#sec-plugin-api-field-solvers"><span class="header-section-number">13.2.3</span> Field-Solver Backends</a></li>
   <li><a href="#sec-plugin-api-writing" id="toc-sec-plugin-api-writing" class="nav-link" data-scroll-target="#sec-plugin-api-writing"><span class="header-section-number">13.2.4</span> Writing a Plugin</a></li>
   <li><a href="#sec-plugin-api-exporters" id="toc-sec-plugin-api-exporters" class="nav-link" data-scroll-target="#sec-plugin-api-exporters"><span class="header-section-number">13.2.5</span> PEX25D Exporters</a></li>
   </ul></li>
@@ -712,7 +712,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 18, 2026</p>
+      <p class="date">December 19, 2026</p>
     </div>
   </div>
   
@@ -1146,6 +1146,10 @@ Note
 <td style="text-align: left;">Run KPEX/FasterCap 3D engine</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;"><code>--field-solver NAME</code></td>
+<td style="text-align: left;">Run an installed field-solver backend</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;"><code>--magic</code></td>
 <td style="text-align: left;">Run MAGIC wrapper engine</td>
 </tr>
@@ -29821,7 +29825,7 @@ Figure&nbsp;63: <code>KPEX</code> Plugin API: Extension Points
 </tr>
 </tbody>
 </table>
-<p>Calibration backends can run a solver and collect saved results through <code>kpex calibrate</code>; see <a href="#sec-plugin-api-calibration" class="quarto-xref">Section&nbsp;13.2.3</a>. Importing those results into <code>kpex extract</code> remains a separate integration step.</p>
+<p>Field-solver backends also run their solver and collect its results, for layout extraction with <code>kpex extract --field-solver NAME</code> and for calibration with <code>kpex calibrate</code>; see <a href="#sec-plugin-api-field-solvers" class="quarto-xref">Section&nbsp;13.2.3</a>.</p>
 <div class="callout callout-style-default callout-caution callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -29886,16 +29890,16 @@ Caution
 </tbody>
 </table>
 </section>
-<section id="sec-plugin-api-calibration" class="level3" data-number="13.2.3">
-<h3 data-number="13.2.3" class="anchored" data-anchor-id="sec-plugin-api-calibration"><span class="header-section-number">13.2.3</span> Calibration Backends</h3>
-<p>An exporter writes solver inputs. A calibration backend also identifies the executable, declares its expected outputs and reads those outputs into typed capacitance results. The host owns process execution, cancellation, timeouts, thread settings and evidence snapshots. FasterCap is built in. The development Palace backend and pending KQCircuits/Elmer backend are described in <a href="#sec-calibration-palace" class="quarto-xref">Section&nbsp;5.1.5</a> and <a href="#sec-calibration-kqcircuits" class="quarto-xref">Section&nbsp;5.1.6</a>, including their release availability and qualification limits.</p>
-<p>Factories implement <code>CalibrationBackend</code> from <code>kpex.plugin_api.v1.calibration</code> and register under <code>kpex.calibration_backends.v1</code>. The factory must load without launching the solver or importing its mesh generator. This keeps offline <code>collect</code> and <code>qualify</code> usable when only the plugin and saved evidence are available.</p>
-<div id="tbl-plugin-calibration-contract" class="quarto-float quarto-figure quarto-figure-center anchored" data-tbl-colwidths="[22,78]">
+<section id="sec-plugin-api-field-solvers" class="level3" data-number="13.2.3">
+<h3 data-number="13.2.3" class="anchored" data-anchor-id="sec-plugin-api-field-solvers"><span class="header-section-number">13.2.3</span> Field-Solver Backends</h3>
+<p>An exporter writes solver inputs. A field-solver backend also identifies the executable, declares its expected outputs, records the conductors of its native matrix and reads those outputs into typed capacitance results. The host owns process execution, cancellation, timeouts, thread settings and evidence snapshots. FasterCap is built in. The development Palace backend and pending KQCircuits/Elmer backend are described in <a href="#sec-calibration-palace" class="quarto-xref">Section&nbsp;5.1.5</a> and <a href="#sec-calibration-kqcircuits" class="quarto-xref">Section&nbsp;5.1.6</a>, including their release availability and qualification limits. Field-solver backends are not included in the released <code>kpex</code> <code>0.15.0</code>.</p>
+<p>Factories implement <code>FieldSolverBackend</code> from <code>kpex.plugin_api.v1.field_solver</code> and register under <code>kpex.field_solvers.v1</code>. Calibration qualification additionally needs the methods of <code>CalibrationQualification</code> from <code>kpex.plugin_api.v1.calibration</code>. The factory must load without launching the solver or importing its mesh generator. This keeps offline <code>collect</code> and <code>qualify</code> usable when only the plugin and saved evidence are available.</p>
+<div id="tbl-plugin-field-solver-contract" class="quarto-float quarto-figure quarto-figure-center anchored" data-tbl-colwidths="[22,78]">
 <figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-plugin-calibration-contract-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;72: Responsibilities of a calibration backend.
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-plugin-field-solver-contract-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;72: Responsibilities of a field-solver backend.
 </figcaption>
-<div aria-describedby="tbl-plugin-calibration-contract-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div aria-describedby="tbl-plugin-field-solver-contract-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
 <colgroup>
 <col style="width: 22%">
@@ -29918,7 +29922,7 @@ Table&nbsp;72: Responsibilities of a calibration backend.
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Preparation</td>
-<td style="text-align: left;">Return every written input path and declare expected output paths, roles and whether each output is required</td>
+<td style="text-align: left;">Return every written input path, declare expected output paths, roles and whether each output is required, and record the conductors of the native matrix</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Execution</td>
@@ -29926,7 +29930,7 @@ Table&nbsp;72: Responsibilities of a calibration backend.
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Collection</td>
-<td style="text-align: left;">Preserve native matrix directions, conductor identities, units, boundary conditions and derivation methods</td>
+<td style="text-align: left;">Add one native matrix per derivation method, of exactly the recorded conductors in the solver’s order; preserve matrix directions, units and boundary conditions</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Verification</td>
@@ -29934,22 +29938,51 @@ Table&nbsp;72: Responsibilities of a calibration backend.
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Refinement</td>
-<td style="text-align: left;">Declare supported axes, unchanged controls, evidence that must remain identical and the meaning of coarse-to-fine order</td>
+<td style="text-align: left;">Calibration only: declare supported axes, unchanged controls, evidence that must remain identical and the meaning of coarse-to-fine order</td>
 </tr>
 </tbody>
 </table>
 </div>
 </figure>
 </div>
+<p>The consumer selects grounded conductors from the native matrix, never the backend. Before running the solver, calibration requires exactly the measured signals and the reference as conductors, and layout extraction requires conductors of the scene.</p>
 <p>The shared schemas retain backend controls and statistics as protobuf <code>Any</code> payloads. Register each plugin-owned payload under <code>kpex.protobuf_messages.v1</code>, using its complete protobuf message name as the entry-point name and its generated Python message class as the target. For example:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb133"><pre class="sourceCode numberSource toml number-lines code-with-copy"><code class="sourceCode toml"><span id="cb133-1"><a href="#cb133-1" aria-label="1"></a><span class="kw">[project.entry-points."</span><span class="dt">kpex.calibration_backends.v1"</span><span class="kw">]</span></span>
-<span id="cb133-2"><a href="#cb133-2" aria-label="2"></a><span class="dt">palace</span> <span class="op">=</span> <span class="st">"klayout_pex_plugins.palace.calibration:create_calibration_backend"</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb133"><pre class="sourceCode numberSource toml number-lines code-with-copy"><code class="sourceCode toml"><span id="cb133-1"><a href="#cb133-1" aria-label="1"></a><span class="kw">[project.entry-points."</span><span class="dt">kpex.field_solvers.v1"</span><span class="kw">]</span></span>
+<span id="cb133-2"><a href="#cb133-2" aria-label="2"></a><span class="dt">palace</span> <span class="op">=</span> <span class="st">"klayout_pex_plugins.palace.field_solver:create_backend"</span></span>
 <span id="cb133-3"><a href="#cb133-3" aria-label="3"></a></span>
 <span id="cb133-4"><a href="#cb133-4" aria-label="4"></a><span class="kw">[project.entry-points."</span><span class="dt">kpex.protobuf_messages.v1"</span><span class="kw">]</span></span>
 <span id="cb133-5"><a href="#cb133-5" aria-label="5"></a><span class="dt">"kpex.palace.CalibrationControls"</span> <span class="op">=</span> <span class="st">"""</span><span class="sc">\</span></span>
 <span id="cb133-6"><a href="#cb133-6" aria-label="6"></a><span class="st">klayout_pex_plugins.palace.protobuf.calibration_pb2:CalibrationControls"""</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Saved protobuf JSON loads only the encountered payload types. Missing or ambiguous schema providers, unknown fields and invalid values are errors. Loading the schema must not import optional meshing libraries.</p>
-<p>Use <code>CalibrationError</code> for invalid controls or saved evidence. Unsupported operations must fail explicitly. A backend must not repair matrix signs, average directed entries or replace failed measurements with inferred values. Field-energy symmetry and independently measured surface-charge reciprocity carry different evidence and must remain distinguishable.</p>
+<p>Use <code>FieldSolverError</code> for invalid controls, unsupported input or invalid saved evidence. Other exceptions name the backend and the method that raised them. Unsupported operations must fail explicitly. A backend must not repair matrix signs, average directed entries or replace failed measurements with inferred values. Field-energy symmetry and independently measured surface-charge reciprocity carry different evidence and must remain distinguishable.</p>
+<p>Collection reads the saved outputs without running the solver. <code>kpex calibrate collect</code> collects saved calibration runs in a new process, with only the plugin installed (<a href="#sec-calibration-palace" class="quarto-xref">Section&nbsp;5.1.5</a>).</p>
+<section id="sec-plugin-api-field-solver-extraction" class="level4" data-number="13.2.3.1">
+<h4 data-number="13.2.3.1" class="anchored" data-anchor-id="sec-plugin-api-field-solver-extraction"><span class="header-section-number">13.2.3.1</span> Extracting Layouts</h4>
+<p><code>kpex extract --field-solver NAME</code> runs an installed backend on the physical scene that <code>--fastercap</code> also extracts. The netlists are written from the native matrix of the backend’s primary derivation:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb134"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb134-1"><a href="#cb134-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--field-solver</span> palace <span class="at">--gds</span> <span class="dt">\</span></span>
+<span id="cb134-2"><a href="#cb134-2" aria-label="2"></a>  testdata/designs/sky130A/test_patterns/single_plate_100um_x_100um_li1_over_substrate.gds.gz</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb135"><pre class="sourceCode numberSource csv number-lines code-with-copy"><code class="sourceCode"><span id="cb135-1"><a href="#cb135-1" aria-label="1"></a>Device;Net1;Net2;Capacitance [fF]</span>
+<span id="cb135-2"><a href="#cb135-2" aria-label="2"></a>Cext_0_1;sky130_gnd;PLATE;378.88</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Arguments:</p>
+<ul>
+<li><code>--field-solver NAME</code>: the backend, e.g.&nbsp;<code>fastercap</code> or <code>palace</code>, or <code>distribution:name</code></li>
+<li><code>--field-solver-exe PATH</code>: the solver executable, by default the backend’s, e.g.&nbsp;<code>KPEX_FASTERCAP_EXE</code> for <code>fastercap</code></li>
+<li><code>--field-solver-options FILE</code>: the backend’s complete control message as protobuf JSON, the same message as for <code>kpex calibrate solve --solver-options</code></li>
+<li><code>--threads N</code>: the threads of the solver, at most <code>256</code></li>
+</ul>
+<p>Outputs:</p>
+<ul>
+<li><code>&lt;cell&gt;_FieldSolver_Result.pb</code>: the saved result, with the native matrix, the backend’s controls and the hashes of the executable, its inputs, log and outputs</li>
+<li><code>FieldSolver_Run</code>: the scene, the solver input, log and outputs, replaced by each run</li>
+<li>Netlists of the engine <code>KPEX/FieldSolver</code></li>
+</ul>
+<p>Limits:</p>
+<ul>
+<li>One solve per layout, without a deadline: the solver runs until it finishes or <code>kpex</code> is interrupted</li>
+<li><code>--field-solver fastercap</code> uses the calibration controls of the built-in backend, not the mesh arguments of <code>--fastercap</code>, such as <code>--delaunay-amax</code></li>
+<li><code>--from-result</code> does not replay field-solver results</li>
+</ul>
+</section>
 </section>
 <section id="sec-plugin-api-writing" class="level3" data-number="13.2.4">
 <h3 data-number="13.2.4" class="anchored" data-anchor-id="sec-plugin-api-writing"><span class="header-section-number">13.2.4</span> Writing a Plugin</h3>
@@ -29964,12 +29997,12 @@ Table&nbsp;72: Responsibilities of a calibration backend.
 </ul></li>
 </ul>
 <p>The registration in <code>pyproject.toml</code>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb134"><pre class="sourceCode numberSource toml number-lines code-with-copy"><code class="sourceCode toml"><span id="cb134-1"><a href="#cb134-1" aria-label="1"></a><span class="kw">[project]</span></span>
-<span id="cb134-2"><a href="#cb134-2" aria-label="2"></a><span class="dt">name</span> <span class="op">=</span> <span class="st">"kpex-plugin-example"</span></span>
-<span id="cb134-3"><a href="#cb134-3" aria-label="3"></a><span class="dt">dependencies</span> <span class="op">=</span> <span class="op">[</span><span class="st">"kpex&gt;=0.12.0,&lt;1"</span><span class="op">]</span></span>
-<span id="cb134-4"><a href="#cb134-4" aria-label="4"></a></span>
-<span id="cb134-5"><a href="#cb134-5" aria-label="5"></a><span class="kw">[project.entry-points."</span><span class="dt">klayout_pex.exporters.v1"</span><span class="kw">]</span></span>
-<span id="cb134-6"><a href="#cb134-6" aria-label="6"></a><span class="dt">nets</span> <span class="op">=</span> <span class="st">"klayout_pex_plugins.example:create_exporter"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb136"><pre class="sourceCode numberSource toml number-lines code-with-copy"><code class="sourceCode toml"><span id="cb136-1"><a href="#cb136-1" aria-label="1"></a><span class="kw">[project]</span></span>
+<span id="cb136-2"><a href="#cb136-2" aria-label="2"></a><span class="dt">name</span> <span class="op">=</span> <span class="st">"kpex-plugin-example"</span></span>
+<span id="cb136-3"><a href="#cb136-3" aria-label="3"></a><span class="dt">dependencies</span> <span class="op">=</span> <span class="op">[</span><span class="st">"kpex&gt;=0.12.0,&lt;1"</span><span class="op">]</span></span>
+<span id="cb136-4"><a href="#cb136-4" aria-label="4"></a></span>
+<span id="cb136-5"><a href="#cb136-5" aria-label="5"></a><span class="kw">[project.entry-points."</span><span class="dt">klayout_pex.exporters.v1"</span><span class="kw">]</span></span>
+<span id="cb136-6"><a href="#cb136-6" aria-label="6"></a><span class="dt">nets</span> <span class="op">=</span> <span class="st">"klayout_pex_plugins.example:create_exporter"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>General rules for plugins:</p>
 <ul>
 <li>import heavy dependencies (e.g.&nbsp;a mesh generator) only when the plugin is used, not when its module is imported</li>
@@ -29982,18 +30015,18 @@ Table&nbsp;72: Responsibilities of a calibration backend.
 <section id="sec-plugin-api-exporters" class="level3" data-number="13.2.5">
 <h3 data-number="13.2.5" class="anchored" data-anchor-id="sec-plugin-api-exporters"><span class="header-section-number">13.2.5</span> PEX25D Exporters</h3>
 <p>An exporter writes the input files of a solver from a resolved <code>PEX25DScene</code> (see <a href="#sec-pex25d-workflow" class="quarto-xref">Section&nbsp;13.1.2</a>), it does not run the solver:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb135"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb135-1"><a href="#cb135-1" aria-label="1"></a><span class="kw">class</span> PEX25DSceneExporter(Protocol):</span>
-<span id="cb135-2"><a href="#cb135-2" aria-label="2"></a>    <span class="at">@classmethod</span></span>
-<span id="cb135-3"><a href="#cb135-3" aria-label="3"></a>    <span class="kw">def</span> supported_capabilities(cls) <span class="op">-&gt;</span> FrozenSet[SceneCapability]:</span>
-<span id="cb135-4"><a href="#cb135-4" aria-label="4"></a>        <span class="cf">return</span> <span class="bu">frozenset</span>()</span>
-<span id="cb135-5"><a href="#cb135-5" aria-label="5"></a></span>
-<span id="cb135-6"><a href="#cb135-6" aria-label="6"></a>    <span class="kw">def</span> export(<span class="va">self</span>,</span>
-<span id="cb135-7"><a href="#cb135-7" aria-label="7"></a>               scene: PEX25DScene,</span>
-<span id="cb135-8"><a href="#cb135-8" aria-label="8"></a>               <span class="op">*</span>,</span>
-<span id="cb135-9"><a href="#cb135-9" aria-label="9"></a>               output_dir_path: <span class="bu">str</span>,</span>
-<span id="cb135-10"><a href="#cb135-10" aria-label="10"></a>               prefix: <span class="bu">str</span> <span class="op">=</span> <span class="st">''</span>,</span>
-<span id="cb135-11"><a href="#cb135-11" aria-label="11"></a>               options: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[<span class="bu">str</span>]:</span>
-<span id="cb135-12"><a href="#cb135-12" aria-label="12"></a>        ...</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb137"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb137-1"><a href="#cb137-1" aria-label="1"></a><span class="kw">class</span> PEX25DSceneExporter(Protocol):</span>
+<span id="cb137-2"><a href="#cb137-2" aria-label="2"></a>    <span class="at">@classmethod</span></span>
+<span id="cb137-3"><a href="#cb137-3" aria-label="3"></a>    <span class="kw">def</span> supported_capabilities(cls) <span class="op">-&gt;</span> FrozenSet[SceneCapability]:</span>
+<span id="cb137-4"><a href="#cb137-4" aria-label="4"></a>        <span class="cf">return</span> <span class="bu">frozenset</span>()</span>
+<span id="cb137-5"><a href="#cb137-5" aria-label="5"></a></span>
+<span id="cb137-6"><a href="#cb137-6" aria-label="6"></a>    <span class="kw">def</span> export(<span class="va">self</span>,</span>
+<span id="cb137-7"><a href="#cb137-7" aria-label="7"></a>               scene: PEX25DScene,</span>
+<span id="cb137-8"><a href="#cb137-8" aria-label="8"></a>               <span class="op">*</span>,</span>
+<span id="cb137-9"><a href="#cb137-9" aria-label="9"></a>               output_dir_path: <span class="bu">str</span>,</span>
+<span id="cb137-10"><a href="#cb137-10" aria-label="10"></a>               prefix: <span class="bu">str</span> <span class="op">=</span> <span class="st">''</span>,</span>
+<span id="cb137-11"><a href="#cb137-11" aria-label="11"></a>               options: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[<span class="bu">str</span>]:</span>
+<span id="cb137-12"><a href="#cb137-12" aria-label="12"></a>        ...</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li><code>scene</code>: the resolved scene (<code>pex25d export</code> resolves a <code>PEX25DFile</code> first)</li>
 <li><code>output_dir_path</code>: the directory for the files, the exporter creates it if necessary</li>
@@ -30002,27 +30035,27 @@ Table&nbsp;72: Responsibilities of a calibration backend.
 <li>returns the paths of the files written, the main input file first</li>
 </ul>
 <p>A minimal exporter, which writes the net of each conductor into a text file:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb136"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb136-1"><a href="#cb136-1" aria-label="1"></a><span class="im">import</span> os</span>
-<span id="cb136-2"><a href="#cb136-2" aria-label="2"></a><span class="im">from</span> typing <span class="im">import</span> Any, List, Mapping, Optional</span>
-<span id="cb136-3"><a href="#cb136-3" aria-label="3"></a></span>
-<span id="cb136-4"><a href="#cb136-4" aria-label="4"></a><span class="im">from</span> kpex.plugin_api.v1 <span class="im">import</span> ExportError, PEX25DSceneExporter</span>
-<span id="cb136-5"><a href="#cb136-5" aria-label="5"></a></span>
-<span id="cb136-6"><a href="#cb136-6" aria-label="6"></a></span>
-<span id="cb136-7"><a href="#cb136-7" aria-label="7"></a><span class="kw">class</span> NetsExporter(PEX25DSceneExporter):</span>
-<span id="cb136-8"><a href="#cb136-8" aria-label="8"></a>    <span class="kw">def</span> export(<span class="va">self</span>, scene, <span class="op">*</span>, output_dir_path: <span class="bu">str</span>, prefix: <span class="bu">str</span> <span class="op">=</span> <span class="st">''</span>,</span>
-<span id="cb136-9"><a href="#cb136-9" aria-label="9"></a>               options: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[<span class="bu">str</span>]:</span>
-<span id="cb136-10"><a href="#cb136-10" aria-label="10"></a>        <span class="cf">if</span> options:</span>
-<span id="cb136-11"><a href="#cb136-11" aria-label="11"></a>            <span class="cf">raise</span> ExportError(<span class="ss">f"unknown options: </span><span class="sc">{</span><span class="st">', '</span><span class="sc">.</span>join(options)<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb136-12"><a href="#cb136-12" aria-label="12"></a>        os.makedirs(output_dir_path, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb136-13"><a href="#cb136-13" aria-label="13"></a>        path <span class="op">=</span> os.path.join(output_dir_path, <span class="ss">f"</span><span class="sc">{</span>prefix<span class="sc">}</span><span class="ss">nets.txt"</span>)</span>
-<span id="cb136-14"><a href="#cb136-14" aria-label="14"></a>        <span class="cf">with</span> <span class="bu">open</span>(path, <span class="st">'w'</span>, encoding<span class="op">=</span><span class="st">'utf-8'</span>) <span class="im">as</span> <span class="bu">file</span>:</span>
-<span id="cb136-15"><a href="#cb136-15" aria-label="15"></a>            <span class="cf">for</span> conductor <span class="kw">in</span> scene.conductors:</span>
-<span id="cb136-16"><a href="#cb136-16" aria-label="16"></a>                <span class="bu">file</span>.write(<span class="ss">f"</span><span class="sc">{</span>conductor<span class="sc">.</span>name<span class="sc">}</span><span class="ss"> </span><span class="sc">{</span>conductor<span class="sc">.</span>net<span class="sc">}</span><span class="ch">\n</span><span class="ss">"</span>)</span>
-<span id="cb136-17"><a href="#cb136-17" aria-label="17"></a>        <span class="cf">return</span> [path]</span>
-<span id="cb136-18"><a href="#cb136-18" aria-label="18"></a></span>
-<span id="cb136-19"><a href="#cb136-19" aria-label="19"></a></span>
-<span id="cb136-20"><a href="#cb136-20" aria-label="20"></a><span class="kw">def</span> create_exporter() <span class="op">-&gt;</span> NetsExporter:</span>
-<span id="cb136-21"><a href="#cb136-21" aria-label="21"></a>    <span class="cf">return</span> NetsExporter()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb138"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb138-1"><a href="#cb138-1" aria-label="1"></a><span class="im">import</span> os</span>
+<span id="cb138-2"><a href="#cb138-2" aria-label="2"></a><span class="im">from</span> typing <span class="im">import</span> Any, List, Mapping, Optional</span>
+<span id="cb138-3"><a href="#cb138-3" aria-label="3"></a></span>
+<span id="cb138-4"><a href="#cb138-4" aria-label="4"></a><span class="im">from</span> kpex.plugin_api.v1 <span class="im">import</span> ExportError, PEX25DSceneExporter</span>
+<span id="cb138-5"><a href="#cb138-5" aria-label="5"></a></span>
+<span id="cb138-6"><a href="#cb138-6" aria-label="6"></a></span>
+<span id="cb138-7"><a href="#cb138-7" aria-label="7"></a><span class="kw">class</span> NetsExporter(PEX25DSceneExporter):</span>
+<span id="cb138-8"><a href="#cb138-8" aria-label="8"></a>    <span class="kw">def</span> export(<span class="va">self</span>, scene, <span class="op">*</span>, output_dir_path: <span class="bu">str</span>, prefix: <span class="bu">str</span> <span class="op">=</span> <span class="st">''</span>,</span>
+<span id="cb138-9"><a href="#cb138-9" aria-label="9"></a>               options: Optional[Mapping[<span class="bu">str</span>, Any]] <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> List[<span class="bu">str</span>]:</span>
+<span id="cb138-10"><a href="#cb138-10" aria-label="10"></a>        <span class="cf">if</span> options:</span>
+<span id="cb138-11"><a href="#cb138-11" aria-label="11"></a>            <span class="cf">raise</span> ExportError(<span class="ss">f"unknown options: </span><span class="sc">{</span><span class="st">', '</span><span class="sc">.</span>join(options)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb138-12"><a href="#cb138-12" aria-label="12"></a>        os.makedirs(output_dir_path, exist_ok<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb138-13"><a href="#cb138-13" aria-label="13"></a>        path <span class="op">=</span> os.path.join(output_dir_path, <span class="ss">f"</span><span class="sc">{</span>prefix<span class="sc">}</span><span class="ss">nets.txt"</span>)</span>
+<span id="cb138-14"><a href="#cb138-14" aria-label="14"></a>        <span class="cf">with</span> <span class="bu">open</span>(path, <span class="st">'w'</span>, encoding<span class="op">=</span><span class="st">'utf-8'</span>) <span class="im">as</span> <span class="bu">file</span>:</span>
+<span id="cb138-15"><a href="#cb138-15" aria-label="15"></a>            <span class="cf">for</span> conductor <span class="kw">in</span> scene.conductors:</span>
+<span id="cb138-16"><a href="#cb138-16" aria-label="16"></a>                <span class="bu">file</span>.write(<span class="ss">f"</span><span class="sc">{</span>conductor<span class="sc">.</span>name<span class="sc">}</span><span class="ss"> </span><span class="sc">{</span>conductor<span class="sc">.</span>net<span class="sc">}</span><span class="ch">\n</span><span class="ss">"</span>)</span>
+<span id="cb138-17"><a href="#cb138-17" aria-label="17"></a>        <span class="cf">return</span> [path]</span>
+<span id="cb138-18"><a href="#cb138-18" aria-label="18"></a></span>
+<span id="cb138-19"><a href="#cb138-19" aria-label="19"></a></span>
+<span id="cb138-20"><a href="#cb138-20" aria-label="20"></a><span class="kw">def</span> create_exporter() <span class="op">-&gt;</span> NetsExporter:</span>
+<span id="cb138-21"><a href="#cb138-21" aria-label="21"></a>    <span class="cf">return</span> NetsExporter()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <section id="sec-plugin-api-scene-features" class="level4" data-number="13.2.5.1">
 <h4 data-number="13.2.5.1" class="anchored" data-anchor-id="sec-plugin-api-scene-features"><span class="header-section-number">13.2.5.1</span> Preserve Scene Capabilities</h4>
 <p>The host checks required scene capabilities before invoking an exporter.</p>
@@ -30035,31 +30068,31 @@ Table&nbsp;72: Responsibilities of a calibration backend.
 </ul>
 <p>Declaring a capability is a promise that the exporter implements it. A scene requiring an undeclared capability is rejected before export. Solver labels may need disambiguation; preserve the returned body-name mapping alongside the solver artifacts.</p>
 <p>Use the shared helpers for the same geometry and ownership rules as the built-in exporters. Given a resolved <code>scene</code> and a finite <code>field_region</code> in the scene’s integer coordinate grid:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb137"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb137-1"><a href="#cb137-1" aria-label="1"></a><span class="im">from</span> kpex.plugin_api.v1 <span class="im">import</span> (</span>
-<span id="cb137-2"><a href="#cb137-2" aria-label="2"></a>    ground_body,</span>
-<span id="cb137-3"><a href="#cb137-3" aria-label="3"></a>    retained_ground_region,</span>
-<span id="cb137-4"><a href="#cb137-4" aria-label="4"></a>    solver_body_names,</span>
-<span id="cb137-5"><a href="#cb137-5" aria-label="5"></a>)</span>
-<span id="cb137-6"><a href="#cb137-6" aria-label="6"></a></span>
-<span id="cb137-7"><a href="#cb137-7" aria-label="7"></a>labels <span class="op">=</span> solver_body_names(scene)</span>
-<span id="cb137-8"><a href="#cb137-8" aria-label="8"></a>reference_name <span class="op">=</span> labels[ground_body(scene)]</span>
-<span id="cb137-9"><a href="#cb137-9" aria-label="9"></a>reference_region <span class="op">=</span> retained_ground_region(</span>
-<span id="cb137-10"><a href="#cb137-10" aria-label="10"></a>    scene.ground_plane, field_region</span>
-<span id="cb137-11"><a href="#cb137-11" aria-label="11"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb139"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb139-1"><a href="#cb139-1" aria-label="1"></a><span class="im">from</span> kpex.plugin_api.v1 <span class="im">import</span> (</span>
+<span id="cb139-2"><a href="#cb139-2" aria-label="2"></a>    ground_body,</span>
+<span id="cb139-3"><a href="#cb139-3" aria-label="3"></a>    retained_ground_region,</span>
+<span id="cb139-4"><a href="#cb139-4" aria-label="4"></a>    solver_body_names,</span>
+<span id="cb139-5"><a href="#cb139-5" aria-label="5"></a>)</span>
+<span id="cb139-6"><a href="#cb139-6" aria-label="6"></a></span>
+<span id="cb139-7"><a href="#cb139-7" aria-label="7"></a>labels <span class="op">=</span> solver_body_names(scene)</span>
+<span id="cb139-8"><a href="#cb139-8" aria-label="8"></a>reference_name <span class="op">=</span> labels[ground_body(scene)]</span>
+<span id="cb139-9"><a href="#cb139-9" aria-label="9"></a>reference_region <span class="op">=</span> retained_ground_region(</span>
+<span id="cb139-10"><a href="#cb139-10" aria-label="10"></a>    scene.ground_plane, field_region</span>
+<span id="cb139-11"><a href="#cb139-11" aria-label="11"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>ground_body</code> and <code>conductor_body</code> return an <code>ElectricalBody</code>. Its <code>BodyKind</code> distinguishes a named net (<code>NET</code>) from an independent floating body (<code>FLOATING_BODY</code>). The identity does not depend on label spelling. <code>retained_ground_region</code> subtracts the union of openings while preserving their islands. <code>write_solver_body_map</code> writes the label mapping when disambiguation is needed.</p>
 <p>The geometry helpers use <code>KLayout</code> regions when called. Importing the public helper names does not load that optional geometry backend, so plugin discovery can remain independent of it.</p>
 </section>
 <section id="sec-plugin-api-scene-solids" class="level4" data-number="13.2.5.2">
 <h4 data-number="13.2.5.2" class="anchored" data-anchor-id="sec-plugin-api-scene-solids"><span class="header-section-number">13.2.5.2</span> Build Scene Solids</h4>
 <p><code>scene_solids</code> builds the solids of a resolved scene by the geometry rules of the built-in exporters, including the length unit, the field of a scene without a domain and the growth of conformal films:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb138"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb138-1"><a href="#cb138-1" aria-label="1"></a><span class="im">from</span> kpex.plugin_api.v1 <span class="im">import</span> scene_solids</span>
-<span id="cb138-2"><a href="#cb138-2" aria-label="2"></a></span>
-<span id="cb138-3"><a href="#cb138-3" aria-label="3"></a>solids <span class="op">=</span> scene_solids(scene, field_margin_um<span class="op">=</span><span class="fl">8.0</span>)</span>
-<span id="cb138-4"><a href="#cb138-4" aria-label="4"></a><span class="cf">for</span> solid <span class="kw">in</span> solids.solids:</span>
-<span id="cb138-5"><a href="#cb138-5" aria-label="5"></a>    <span class="cf">for</span> prism <span class="kw">in</span> solid.prisms:</span>
-<span id="cb138-6"><a href="#cb138-6" aria-label="6"></a>        <span class="co"># prism.region: KLayout region in grid units</span></span>
-<span id="cb138-7"><a href="#cb138-7" aria-label="7"></a>        zlow_um <span class="op">=</span> <span class="bu">float</span>(prism.zlow <span class="op">*</span> solids.grid_um)</span>
-<span id="cb138-8"><a href="#cb138-8" aria-label="8"></a>        zhigh_um <span class="op">=</span> <span class="bu">float</span>(prism.zhigh <span class="op">*</span> solids.grid_um)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb140"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb140-1"><a href="#cb140-1" aria-label="1"></a><span class="im">from</span> kpex.plugin_api.v1 <span class="im">import</span> scene_solids</span>
+<span id="cb140-2"><a href="#cb140-2" aria-label="2"></a></span>
+<span id="cb140-3"><a href="#cb140-3" aria-label="3"></a>solids <span class="op">=</span> scene_solids(scene, field_margin_um<span class="op">=</span><span class="fl">8.0</span>)</span>
+<span id="cb140-4"><a href="#cb140-4" aria-label="4"></a><span class="cf">for</span> solid <span class="kw">in</span> solids.solids:</span>
+<span id="cb140-5"><a href="#cb140-5" aria-label="5"></a>    <span class="cf">for</span> prism <span class="kw">in</span> solid.prisms:</span>
+<span id="cb140-6"><a href="#cb140-6" aria-label="6"></a>        <span class="co"># prism.region: KLayout region in grid units</span></span>
+<span id="cb140-7"><a href="#cb140-7" aria-label="7"></a>        zlow_um <span class="op">=</span> <span class="bu">float</span>(prism.zlow <span class="op">*</span> solids.grid_um)</span>
+<span id="cb140-8"><a href="#cb140-8" aria-label="8"></a>        zhigh_um <span class="op">=</span> <span class="bu">float</span>(prism.zhigh <span class="op">*</span> solids.grid_um)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The returned <code>SceneSolids</code> holds:</p>
 <ul>
 <li><code>grid_um</code>: the length of one grid unit in µm, an exact <code>Fraction</code> of the grid and the length unit (see <a href="#sec-pex25d-units" class="quarto-xref">Section&nbsp;13.1.5.1</a>)</li>
@@ -30125,18 +30158,18 @@ Table&nbsp;73: Exporter support for capacitance accounting
 </figure>
 </div>
 <p>An exporter whose <code>export()</code> implements the complete accounting contract overrides the class method:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb139"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb139-1"><a href="#cb139-1" aria-label="1"></a><span class="im">from</span> typing <span class="im">import</span> FrozenSet</span>
-<span id="cb139-2"><a href="#cb139-2" aria-label="2"></a><span class="im">from</span> kpex.plugin_api.v1 <span class="im">import</span> (</span>
-<span id="cb139-3"><a href="#cb139-3" aria-label="3"></a>    PEX25DSceneExporter, SceneCapability,</span>
-<span id="cb139-4"><a href="#cb139-4" aria-label="4"></a>)</span>
-<span id="cb139-5"><a href="#cb139-5" aria-label="5"></a></span>
-<span id="cb139-6"><a href="#cb139-6" aria-label="6"></a></span>
-<span id="cb139-7"><a href="#cb139-7" aria-label="7"></a><span class="kw">class</span> AccountingExporter(PEX25DSceneExporter):</span>
-<span id="cb139-8"><a href="#cb139-8" aria-label="8"></a>    <span class="at">@classmethod</span></span>
-<span id="cb139-9"><a href="#cb139-9" aria-label="9"></a>    <span class="kw">def</span> supported_capabilities(cls) <span class="op">-&gt;</span> FrozenSet[SceneCapability]:</span>
-<span id="cb139-10"><a href="#cb139-10" aria-label="10"></a>        <span class="cf">return</span> <span class="bu">frozenset</span>({</span>
-<span id="cb139-11"><a href="#cb139-11" aria-label="11"></a>            SceneCapability.CAPACITANCE_ACCOUNTING,</span>
-<span id="cb139-12"><a href="#cb139-12" aria-label="12"></a>        })</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb141"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb141-1"><a href="#cb141-1" aria-label="1"></a><span class="im">from</span> typing <span class="im">import</span> FrozenSet</span>
+<span id="cb141-2"><a href="#cb141-2" aria-label="2"></a><span class="im">from</span> kpex.plugin_api.v1 <span class="im">import</span> (</span>
+<span id="cb141-3"><a href="#cb141-3" aria-label="3"></a>    PEX25DSceneExporter, SceneCapability,</span>
+<span id="cb141-4"><a href="#cb141-4" aria-label="4"></a>)</span>
+<span id="cb141-5"><a href="#cb141-5" aria-label="5"></a></span>
+<span id="cb141-6"><a href="#cb141-6" aria-label="6"></a></span>
+<span id="cb141-7"><a href="#cb141-7" aria-label="7"></a><span class="kw">class</span> AccountingExporter(PEX25DSceneExporter):</span>
+<span id="cb141-8"><a href="#cb141-8" aria-label="8"></a>    <span class="at">@classmethod</span></span>
+<span id="cb141-9"><a href="#cb141-9" aria-label="9"></a>    <span class="kw">def</span> supported_capabilities(cls) <span class="op">-&gt;</span> FrozenSet[SceneCapability]:</span>
+<span id="cb141-10"><a href="#cb141-10" aria-label="10"></a>        <span class="cf">return</span> <span class="bu">frozenset</span>({</span>
+<span id="cb141-11"><a href="#cb141-11" aria-label="11"></a>            SceneCapability.CAPACITANCE_ACCOUNTING,</span>
+<span id="cb141-12"><a href="#cb141-12" aria-label="12"></a>        })</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>An exporter declares every contract it implements. All capabilities required by a scene must be supported; declaring an unrelated capability cannot substitute for a missing one. The built-in <code>FasterCap</code> and <code>FastCap2</code> exporters declare all three. The <code>STL</code> exporter declares the two geometry and electrical-identity contracts, so it rejects accounting scenes.</p>
 <p>Declaring the capability alone does not implement support. The exporter must distinguish physical electrical bodies from charge-accounting parts, preserve <code>accounting_part_id</code> and <code>accounting_regions</code>, and keep the physical reference body distinct from routing on the same net. Parts of a connected <code>NET</code> retain one potential; splitting their accounting identity must not introduce another independent physical terminal.</p>
 <p>The built-in <code>FasterCap</code>/<code>FastCap2</code> path records the accounting map alongside solver input and uses it when consuming the matrix. A plugin that cannot carry that meaning through its solver and result consumer must leave that capability undeclared. The host then rejects the scene before the plugin writes output. Unknown protobuf required-capability values are rejected independently of the plugin’s declaration.</p>
@@ -30175,18 +30208,18 @@ Figure&nbsp;64: PEX25D Exporters for FEM Solvers
 </ul></li>
 </ul>
 <p>Elmer FEM, once its <code>0.3.0</code> release appears on PyPI:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb140"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb140-1"><a href="#cb140-1" aria-label="1"></a><span class="ex">python3</span> <span class="at">-m</span> pip install <span class="at">--upgrade</span> kpex-plugin-elmer</span>
-<span id="cb140-2"><a href="#cb140-2" aria-label="2"></a></span>
-<span id="cb140-3"><a href="#cb140-3" aria-label="3"></a><span class="ex">pex25d</span> export cell.pex25d <span class="at">--to</span> elmer <span class="at">--out-dir</span> elmer</span>
-<span id="cb140-4"><a href="#cb140-4" aria-label="4"></a><span class="bu">cd</span> elmer</span>
-<span id="cb140-5"><a href="#cb140-5" aria-label="5"></a><span class="ex">ElmerGrid</span> 14 2 mesh.msh <span class="at">-autoclean</span>   <span class="co"># gmsh mesh -&gt; Elmer mesh</span></span>
-<span id="cb140-6"><a href="#cb140-6" aria-label="6"></a><span class="ex">ElmerSolver</span> case.sif                 <span class="co"># writes cmatrix.dat</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb142"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb142-1"><a href="#cb142-1" aria-label="1"></a><span class="ex">python3</span> <span class="at">-m</span> pip install <span class="at">--upgrade</span> kpex-plugin-elmer</span>
+<span id="cb142-2"><a href="#cb142-2" aria-label="2"></a></span>
+<span id="cb142-3"><a href="#cb142-3" aria-label="3"></a><span class="ex">pex25d</span> export cell.pex25d <span class="at">--to</span> elmer <span class="at">--out-dir</span> elmer</span>
+<span id="cb142-4"><a href="#cb142-4" aria-label="4"></a><span class="bu">cd</span> elmer</span>
+<span id="cb142-5"><a href="#cb142-5" aria-label="5"></a><span class="ex">ElmerGrid</span> 14 2 mesh.msh <span class="at">-autoclean</span>   <span class="co"># gmsh mesh -&gt; Elmer mesh</span></span>
+<span id="cb142-6"><a href="#cb142-6" aria-label="6"></a><span class="ex">ElmerSolver</span> case.sif                 <span class="co"># writes cmatrix.dat</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Palace, once its <code>0.3.0</code> release appears on PyPI:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb141"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb141-1"><a href="#cb141-1" aria-label="1"></a><span class="ex">python3</span> <span class="at">-m</span> pip install <span class="at">--upgrade</span> kpex-plugin-palace</span>
-<span id="cb141-2"><a href="#cb141-2" aria-label="2"></a></span>
-<span id="cb141-3"><a href="#cb141-3" aria-label="3"></a><span class="ex">pex25d</span> export cell.pex25d <span class="at">--to</span> palace <span class="at">--out-dir</span> palace</span>
-<span id="cb141-4"><a href="#cb141-4" aria-label="4"></a><span class="bu">cd</span> palace</span>
-<span id="cb141-5"><a href="#cb141-5" aria-label="5"></a><span class="ex">palace</span> <span class="at">-np</span> 4 config.json             <span class="co"># writes postpro/terminal-Cm.csv</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb143"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb143-1"><a href="#cb143-1" aria-label="1"></a><span class="ex">python3</span> <span class="at">-m</span> pip install <span class="at">--upgrade</span> kpex-plugin-palace</span>
+<span id="cb143-2"><a href="#cb143-2" aria-label="2"></a></span>
+<span id="cb143-3"><a href="#cb143-3" aria-label="3"></a><span class="ex">pex25d</span> export cell.pex25d <span class="at">--to</span> palace <span class="at">--out-dir</span> palace</span>
+<span id="cb143-4"><a href="#cb143-4" aria-label="4"></a><span class="bu">cd</span> palace</span>
+<span id="cb143-5"><a href="#cb143-5" aria-label="5"></a><span class="ex">palace</span> <span class="at">-np</span> 4 config.json             <span class="co"># writes postpro/terminal-Cm.csv</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Both solvers write the capacitance matrix in mutual form:</p>
 <ul>
 <li>off-diagonal cells contain the coupling capacitance between two terminals</li>
@@ -30357,13 +30390,13 @@ Yu, Wenjian, Mengsheng Zhang, and Zeyi Wang. 2006. <span>“Efficient 3-d Extrac
 </section><section class="quarto-appendix-contents" id="quarto-reuse"><h2 class="anchored quarto-appendix-heading">Reuse</h2><div class="quarto-appendix-contents"><div>Apache-2.0 license</div></div></section><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{köhler2026,
   author = {Köhler, Martin},
   title = {KPEX {Documentation}},
-  date = {2026-12-18},
+  date = {2026-12-19},
   url = {https://iic-jku.github.io/kpex-website},
   doi = {10.5281/zenodo.17822519},
   langid = {en-US}
 }
 </code></pre><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-köhler2026" class="csl-entry quarto-appendix-citeas" role="listitem">
-Köhler, Martin. 2026. <span>“KPEX Documentation.”</span> December 18. <a href="https://doi.org/10.5281/zenodo.17822519">https://doi.org/10.5281/zenodo.17822519</a>.
+Köhler, Martin. 2026. <span>“KPEX Documentation.”</span> December 19. <a href="https://doi.org/10.5281/zenodo.17822519">https://doi.org/10.5281/zenodo.17822519</a>.
 </div></div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
