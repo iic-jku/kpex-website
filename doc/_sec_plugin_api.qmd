@@ -80,7 +80,7 @@ pex25d export cell.pex25d --to palace --out-dir deck \
 
 An exporter writes solver inputs. A field-solver backend also identifies the executable, declares its expected outputs, records the conductors of its native matrix and reads those outputs into typed capacitance results. The host owns process execution, cancellation, timeouts, thread settings and evidence snapshots. FasterCap is built in. @sec-calibration-palace and @sec-calibration-kqcircuits describe the Palace and KQCircuits/Elmer backends and their qualification limits.
 
-Field-solver backends are not included in the released `kpex` `0.15.0`. Released plugins, such as `kpex-plugin-palace` `0.4.1`, register only under `kpex.calibration_backends.v1`. `kpex extract --field-solver` (@sec-plugin-api-field-solver-extraction) needs matching development builds of `kpex` and the plugin.
+Field-solver backends are not included in the released `kpex` `0.15.0`. The development version of `kpex` has the FasterCap backend built in. The Palace example in @sec-plugin-api-field-solver-extraction needs matching development builds of `kpex` and `kpex-plugin-palace`: its release `0.4.1` registers a calibration backend, but no field-solver backend. `kpex-plugin-kqcircuits` `0.4.0` registers only its exporter.
 
 Factories implement `FieldSolverBackend` from `kpex.plugin_api.v1.field_solver` and register under `kpex.field_solvers.v1`. Calibration qualification additionally needs the methods of `CalibrationQualification` from `kpex.plugin_api.v1.calibration`. The factory must load without launching the solver or importing its mesh generator. This keeps offline `collect` and `qualify` usable when only the plugin and saved evidence are available.
 
