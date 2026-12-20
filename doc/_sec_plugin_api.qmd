@@ -113,7 +113,7 @@ Saved protobuf JSON loads only the encountered payload types. Missing or ambiguo
 
 Use `FieldSolverError` for invalid controls, unsupported input or invalid saved evidence. Other exceptions name the backend and the method that raised them. Unsupported operations must fail explicitly. A backend must not repair matrix signs, average directed entries or replace failed measurements with inferred values. Field-energy symmetry and independently measured surface-charge reciprocity carry different evidence and must remain distinguishable.
 
-Collection reads the saved outputs without running the solver. `kpex calibrate collect` collects saved calibration runs in a new process, with only the plugin installed (@sec-calibration-palace).
+Collection reads the saved outputs without running the solver. It can run in another process than the solver, after the evidence has moved: read only the case, the checkpoint and the files they name, never state from preparation. `kpex calibrate collect` collects saved calibration runs with only the plugin installed (@sec-calibration-palace), and `kpex extract --from-result` collects a saved layout result (@sec-plugin-api-field-solver-collection).
 
 #### Extracting Layouts {#sec-plugin-api-field-solver-extraction}
 
@@ -146,7 +146,30 @@ Limits:
 
 - One solve per layout, without a deadline: the solver runs until it finishes or `kpex` is interrupted
 - `--field-solver fastercap` uses the calibration controls of the built-in backend, not the mesh arguments of `--fastercap`, such as `--delaunay-amax`
-- `--from-result` does not replay field-solver results
+
+#### Collecting Saved Results {#sec-plugin-api-field-solver-collection}
+
+`kpex extract --field-solver NAME --from-result FILE` collects a saved result again from the solver outputs that it records, and writes its netlists. It runs neither the solver nor its mesh generator, so these need not be installed, only the backend. After the example above, which ran LVS:
+
+```bash
+CELL=single_plate_100um_x_100um_li1_over_substrate
+RUN=output/${CELL}__${CELL}
+kpex extract --pdk sky130A --field-solver palace --lvsdb $RUN/$CELL.lvsdb.gz \
+  --from-result $RUN/${CELL}_FieldSolver_Result.pb --out-dir collected
+```
+
+The netlists in `collected` are those of the example, apart from their date.
+
+Arguments:
+
+- `--field-solver NAME`: the backend of the result
+- `--from-result FILE`: the saved result, binary protobuf or protobuf JSON
+- `--lvsdb FILE`: the LVS database that the result was extracted from. The run builds the scene from it and runs no LVS
+- The technology and the options that the scene depends on, such as `--diel`, as in the run of the result. The netlists are SPICE, and `--out-netlist` may differ
+
+Before it reads the LVS database, the run checks the hashes of the files that the result refers to, the backend, the technology, the cell and the hash of the LVS database. `--field-solver-exe` and `--field-solver-options` are refused, as the result records the executable and the controls. The run requires its scene to be the scene of the result, and the collected result to equal the saved one: the native matrix and its derivation, the conductor map, the netlist matrix and the controls. A backend that collects another result from the same evidence, e.g. after an update, fails the run. The run neither writes nor removes the result or any file of its run directory, also files that the result does not refer to, such as the checkpoint. `--out-dir`, `--out-result` and outputs in that directory fail the run before it writes any file. The recorded timeout may exceed what this platform can wait for, as the run waits for no solver.
+
+The backend's `collect_result` receives the case and the checkpoint that the result records. The case has the solver inputs, the primary input first, and declares the outputs that the execution captured, each as required.
 
 ### Writing a Plugin {#sec-plugin-api-writing}
 
