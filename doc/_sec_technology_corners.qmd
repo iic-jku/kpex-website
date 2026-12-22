@@ -39,7 +39,7 @@ Both `kpex extract` and `kpex pex25d` accept `--corner`. A scenario names comple
 
 ```bash
 kpex extract --pdk sky130A --2.5D --mode RC --corner nominal \
-  --gds r_wire_voltage_divider_li1.gds.gz \
+  --layout r_wire_voltage_divider_li1.gds.gz \
   --out-netlist divider.spice --out-result divider-result.json
 ```
 
@@ -52,7 +52,7 @@ A separately supplied catalog can be selected explicitly:
 ```bash
 kpex extract --pdk sky130A --2.5D --mode RC \
   --tech-catalog path/to/catalog.pb.json --corner nominal \
-  --gds r_wire_voltage_divider_li1.gds.gz \
+  --layout r_wire_voltage_divider_li1.gds.gz \
   --out-netlist divider.spice
 ```
 
@@ -264,7 +264,7 @@ for corner in nominal nominal-r-low-c nominal-r-high-c; do
   kpex extract --pdk sky130A --2.5D --mode CC \
     --tech-catalog sky130A-sensitivity/catalog.pb.json \
     --corner "$corner" \
-    --gds overlap_plates_100um_x_100um_li1_m1.gds.gz \
+    --layout overlap_plates_100um_x_100um_li1_m1.gds.gz \
     --out-dir "output/$corner" \
     --out-netlist "output/$corner.spice" \
     --out-result "output/$corner.json"
@@ -340,7 +340,7 @@ The `ihp-sg13cmos5l` catalog provides `fixed-layout-low-r` and `fixed-layout-hig
 
 ```bash
 kpex extract --pdk ihp-sg13cmos5l --2.5D --mode RC \
-  --corner fixed-layout-low-r --gds design.gds \
+  --corner fixed-layout-low-r --layout design.gds \
   --out-netlist design-low-r.spice --out-result design-low-r.json
 ```
 
@@ -530,7 +530,7 @@ The `Poly2` reference contact remains 5.9 Ω/cut. The contact from `Nwell` uses 
 
 ```bash
 kpex extract --pdk gf180mcuD --2.5D --mode RC --blackbox y \
-  --corner fixed-layout-reference-r --gds design.gds \
+  --corner fixed-layout-reference-r --layout design.gds \
   --out-netlist design-reference-r.spice
 ```
 
@@ -647,7 +647,7 @@ lvsdbs="$KPEX_DIR/testdata/lvsdb/ihp-sg13g2/test_patterns"
 for corner in mim-low-c mim-high-c; do
   kpex extract --pdk ihp-sg13g2 --2.5D --mode CC \
     --blackbox y --halo 8 --scale y \
-    --gds "$layouts/$pattern.gds.gz" \
+    --layout "$layouts/$pattern.gds.gz" \
     --lvsdb "$lvsdbs/$pattern.lvsdb.gz" \
     --tech-catalog ihp-mim-reference/catalog.pb.json \
     --corner "$corner" --check-device-caps \

@@ -28,7 +28,7 @@ The transistor of @sec-netlist-port-example, with [ordered.spice](../data/netlis
 
 ```bash
 kpex extract --pdk sky130A --2.5D --mode RC --blackbox y \
-  --gds testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
+  --layout testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
   --schematic ordered.spice --netlist-format dspf \
   --out-netlist nfet_li1.dspf
 ```
@@ -107,7 +107,7 @@ A device terminal is a node of its own. Where it shares its node with a port or 
 
 ```bash
 kpex extract --pdk sky130A --2.5D --mode CC --blackbox y \
-  --gds testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
+  --layout testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
   --schematic ordered.spice --netlist-format dspf \
   --out-netlist nfet_li1_cc.dspf
 ```
@@ -134,7 +134,7 @@ The total capacitance of `D` is the one of `--mode RC`: `RC` distributes it over
 
 ```bash
 kpex extract --pdk sky130A --2.5D --mode RC --blackbox y \
-  --gds testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
+  --layout testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
   --schematic ordered.spice --netlist-format dspf --reduce ticer \
   --out-netlist nfet_li1_ticer.dspf
 ```

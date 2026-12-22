@@ -35,6 +35,14 @@ find testdata/designs/sky130A -name "*.gds.gz"
 find testdata/designs/ihp-sg13g2 -name "*.gds.gz"
 ```
 
+## Input Layout {#sec-first-steps-layout}
+
+`--layout` takes the layout as GDS2 or OASIS, compressed with `gzip` or not, or in another format that `KLayout` reads. `KPEX` recognizes the format by the content of the file, not by its name.
+
+- Layers are identified by the GDS layer and datatype numbers of the PDK, whatever the format
+- Without `--cell`, the layout must have a single top cell
+- Up to `kpex 0.15`, the option was called `--gds`, or `-g` for short. Both still work, but print a warning
+
 ## Choosing Device Models {#sec-first-steps-field-solver-device-models}
 
 Blackboxing retains a recognized device's compact SPICE [@Nagel_1975] model. Whiteboxing replaces the mapped metal-capacitor models with capacitance extracted from their physical geometry; other recognized device models remain. Whiteboxing is the current default, so choose explicitly for metal capacitors, such as the MOM-capacitors[^abbrev-mom] in `sky130A`:
@@ -54,7 +62,7 @@ From the `KPEX` source directory:
 
 ```bash
 kpex extract --pdk sky130A --2.5D --mode RC --blackbox y \
-  --gds testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
+  --layout testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
   --out-netlist nfet_li1-rc.spice
 ```
 
@@ -74,7 +82,7 @@ From the KPEX source directory:
 
 ```bash
 kpex pex25d --pdk sky130A --blackbox y \
-  --gds testdata/designs/sky130A/nmos_diode2/nmos_diode2.gds.gz \
+  --layout testdata/designs/sky130A/nmos_diode2/nmos_diode2.gds.gz \
   --out-file nmos_diode2.pex25d \
   --out-scene nmos_diode2.pex25d.scene.pb
 ```
@@ -101,7 +109,7 @@ Preconditions:
 
 This example selects `--blackbox n` to extract the capacitor's full geometry, following @sec-first-steps-field-solver-device-models. First, try the command without selecting an engine:
 ```bash
-kpex extract --pdk sky130A --blackbox n --gds \
+kpex extract --pdk sky130A --blackbox n --layout \
   testdata/designs/sky130A/*/cap_vpp_04p4x04p6_l1m1m2_noshield.gds.gz
 ```
 
@@ -119,7 +127,7 @@ This will report an error that we have not activated one or more engines, and li
 
 Now, to run the FasterCap engine (might take a couple of minutes):
 ```bash
-kpex extract --pdk sky130A --blackbox n --fastercap --gds \
+kpex extract --pdk sky130A --blackbox n --fastercap --layout \
   testdata/designs/sky130A/*/cap_vpp_04p4x04p6_l1m1m2_noshield.gds.gz
 ```
 
@@ -173,10 +181,10 @@ Preconditions:
 The `MAGIC` section of `kpex extract --help` describes the arguments and their defaults. Important arguments:
 
 - `--magicrc`: specify location of the `magicrc` file
-- `--gds`: path to the GDS input layout
+- `--layout`: path to the input layout (@sec-first-steps-layout)
 - `--magic`: enable magic engine
 
 ```bash
-kpex extract --pdk sky130A --magic --gds \
+kpex extract --pdk sky130A --magic --layout \
   testdata/designs/sky130A/*/cap_vpp_04p4x04p6_l1m1m2_noshield.gds.gz
 ```
