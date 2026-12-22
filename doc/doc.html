@@ -2,12 +2,12 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en-US" xml:lang="en-US"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.9">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Martin Köhler">
-<meta name="dcterms.date" content="2026-12-20">
+<meta name="dcterms.date" content="2026-12-22">
 
 <title>KPEX Documentation – KPEX</title>
 <style>
@@ -99,9 +99,9 @@ div.csl-indent {
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-76fa0636f8f0471db87466b1bb44c0ae.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="../site_libs/bootstrap/bootstrap-a0550c5be170061d0e16de5545868e32.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
@@ -417,14 +417,15 @@ window.Quarto = {
   <li><a href="#first-steps" id="toc-first-steps" class="nav-link" data-scroll-target="#first-steps"><span class="header-section-number">2</span> First Steps</a>
   <ul class="collapse">
   <li><a href="#example-layouts" id="toc-example-layouts" class="nav-link" data-scroll-target="#example-layouts"><span class="header-section-number">2.1</span> Example Layouts</a></li>
-  <li><a href="#sec-first-steps-field-solver-device-models" id="toc-sec-first-steps-field-solver-device-models" class="nav-link" data-scroll-target="#sec-first-steps-field-solver-device-models"><span class="header-section-number">2.2</span> Choosing Device Models</a></li>
-  <li><a href="#sec-first-steps-run-2_5d" id="toc-sec-first-steps-run-2_5d" class="nav-link" data-scroll-target="#sec-first-steps-run-2_5d"><span class="header-section-number">2.3</span> Running <code>KPEX/2.5D</code></a></li>
-  <li><a href="#sec-first-steps-pex25d" id="toc-sec-first-steps-pex25d" class="nav-link" data-scroll-target="#sec-first-steps-pex25d"><span class="header-section-number">2.4</span> Generating PEX25D</a></li>
-  <li><a href="#sec-first-steps-run-fastercap-engine" id="toc-sec-first-steps-run-fastercap-engine" class="nav-link" data-scroll-target="#sec-first-steps-run-fastercap-engine"><span class="header-section-number">2.5</span> Running the <code>KPEX/FasterCap</code> engine</a>
+  <li><a href="#sec-first-steps-layout" id="toc-sec-first-steps-layout" class="nav-link" data-scroll-target="#sec-first-steps-layout"><span class="header-section-number">2.2</span> Input Layout</a></li>
+  <li><a href="#sec-first-steps-field-solver-device-models" id="toc-sec-first-steps-field-solver-device-models" class="nav-link" data-scroll-target="#sec-first-steps-field-solver-device-models"><span class="header-section-number">2.3</span> Choosing Device Models</a></li>
+  <li><a href="#sec-first-steps-run-2_5d" id="toc-sec-first-steps-run-2_5d" class="nav-link" data-scroll-target="#sec-first-steps-run-2_5d"><span class="header-section-number">2.4</span> Running <code>KPEX/2.5D</code></a></li>
+  <li><a href="#sec-first-steps-pex25d" id="toc-sec-first-steps-pex25d" class="nav-link" data-scroll-target="#sec-first-steps-pex25d"><span class="header-section-number">2.5</span> Generating PEX25D</a></li>
+  <li><a href="#sec-first-steps-run-fastercap-engine" id="toc-sec-first-steps-run-fastercap-engine" class="nav-link" data-scroll-target="#sec-first-steps-run-fastercap-engine"><span class="header-section-number">2.6</span> Running the <code>KPEX/FasterCap</code> engine</a>
   <ul class="collapse">
-  <li><a href="#sec-first-steps-field-solver-whitebox" id="toc-sec-first-steps-field-solver-whitebox" class="nav-link" data-scroll-target="#sec-first-steps-field-solver-whitebox"><span class="header-section-number">2.5.1</span> Extracting Full Capacitor Geometry</a></li>
+  <li><a href="#sec-first-steps-field-solver-whitebox" id="toc-sec-first-steps-field-solver-whitebox" class="nav-link" data-scroll-target="#sec-first-steps-field-solver-whitebox"><span class="header-section-number">2.6.1</span> Extracting Full Capacitor Geometry</a></li>
   </ul></li>
-  <li><a href="#sec-first-steps-run-magic-engine" id="toc-sec-first-steps-run-magic-engine" class="nav-link" data-scroll-target="#sec-first-steps-run-magic-engine"><span class="header-section-number">2.6</span> Running the <code>KPEX/MAGIC</code> engine</a></li>
+  <li><a href="#sec-first-steps-run-magic-engine" id="toc-sec-first-steps-run-magic-engine" class="nav-link" data-scroll-target="#sec-first-steps-run-magic-engine"><span class="header-section-number">2.7</span> Running the <code>KPEX/MAGIC</code> engine</a></li>
   </ul></li>
   <li><a href="#sec-pdks" id="toc-sec-pdks" class="nav-link" data-scroll-target="#sec-pdks"><span class="header-section-number">3</span> Choosing and describing PDKs</a>
   <ul class="collapse">
@@ -712,7 +713,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 20, 2026</p>
+      <p class="date">December 22, 2026</p>
     </div>
   </div>
   
@@ -1066,8 +1067,17 @@ Table&nbsp;2: Runtime version-check policies
 <span id="cb2-7"><a href="#cb2-7" aria-label="7"></a><span class="co"># for IHP SG13G2</span></span>
 <span id="cb2-8"><a href="#cb2-8" aria-label="8"></a><span class="fu">find</span> testdata/designs/ihp-sg13g2 <span class="at">-name</span> <span class="st">"*.gds.gz"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
-<section id="sec-first-steps-field-solver-device-models" class="level2" data-number="2.2">
-<h2 data-number="2.2" class="anchored" data-anchor-id="sec-first-steps-field-solver-device-models"><span class="header-section-number">2.2</span> Choosing Device Models</h2>
+<section id="sec-first-steps-layout" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="sec-first-steps-layout"><span class="header-section-number">2.2</span> Input Layout</h2>
+<p><code>--layout</code> takes the layout as GDS2 or OASIS, compressed with <code>gzip</code> or not, or in another format that <code>KLayout</code> reads. <code>KPEX</code> recognizes the format by the content of the file, not by its name.</p>
+<ul>
+<li>Layers are identified by the GDS layer and datatype numbers of the PDK, whatever the format</li>
+<li>Without <code>--cell</code>, the layout must have a single top cell</li>
+<li>Up to <code>kpex 0.15</code>, the option was called <code>--gds</code>, or <code>-g</code> for short. Both still work, but print a warning</li>
+</ul>
+</section>
+<section id="sec-first-steps-field-solver-device-models" class="level2" data-number="2.3">
+<h2 data-number="2.3" class="anchored" data-anchor-id="sec-first-steps-field-solver-device-models"><span class="header-section-number">2.3</span> Choosing Device Models</h2>
 <p>Blackboxing retains a recognized device’s compact SPICE <span class="citation" data-cites="Nagel_1975">(<a href="#ref-Nagel_1975" role="doc-biblioref">Nagel 1975</a>)</span> model. Whiteboxing replaces the mapped metal-capacitor models with capacitance extracted from their physical geometry; other recognized device models remain. Whiteboxing is the current default, so choose explicitly for metal capacitors, such as the MOM-capacitors<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a> in <code>sky130A</code>:</p>
 <ul>
 <li><code>--2.5D --blackbox y</code>: retain the capacitor models and extract their external coupling</li>
@@ -1077,23 +1087,23 @@ Table&nbsp;2: Runtime version-check policies
 <p>An exclusion marker alone does not identify all plate and enclosure geometry belonging to a device’s intrinsic capacitance. Automatic device ownership is not implemented, and the explicit accounting policies in <a href="#sec-pex25d-accounting" class="quarto-xref">Section&nbsp;13.1.5.7</a> do not bypass this guard.</p>
 <p>A field-solver run with <code>--blackbox y</code> remains supported when no mapped metal-capacitor models are retained. This includes models removed by an explicit <code>--cut</code>.</p>
 </section>
-<section id="sec-first-steps-run-2_5d" class="level2" data-number="2.3">
-<h2 data-number="2.3" class="anchored" data-anchor-id="sec-first-steps-run-2_5d"><span class="header-section-number">2.3</span> Running <code>KPEX/2.5D</code></h2>
+<section id="sec-first-steps-run-2_5d" class="level2" data-number="2.4">
+<h2 data-number="2.4" class="anchored" data-anchor-id="sec-first-steps-run-2_5d"><span class="header-section-number">2.4</span> Running <code>KPEX/2.5D</code></h2>
 <p>From the <code>KPEX</code> source directory:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--2.5D</span> <span class="at">--mode</span> RC <span class="at">--blackbox</span> y <span class="dt">\</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-label="2"></a>  <span class="at">--gds</span> testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz <span class="dt">\</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-label="2"></a>  <span class="at">--layout</span> testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz <span class="dt">\</span></span>
 <span id="cb3-3"><a href="#cb3-3" aria-label="3"></a>  <span class="at">--out-netlist</span> nfet_li1-rc.spice</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><code>CC</code> extracts capacitances with one equipotential node per net. <code>R</code> resolves the wire resistance, and <code>RC</code> adds the coupling capacitances to that distributed network. The example retains the device models with <code>--blackbox y</code> (<a href="#sec-first-steps-field-solver-device-models" class="quarto-xref">Section&nbsp;2.2</a>).</p>
+<p><code>CC</code> extracts capacitances with one equipotential node per net. <code>R</code> resolves the wire resistance, and <code>RC</code> adds the coupling capacitances to that distributed network. The example retains the device models with <code>--blackbox y</code> (<a href="#sec-first-steps-field-solver-device-models" class="quarto-xref">Section&nbsp;2.3</a>).</p>
 <p>Use <code>--schematic</code> to follow an existing testbench interface (<a href="#sec-netlist-interface" class="quarto-xref">Section&nbsp;8.4</a>). <code>RC</code> enables consistency failures by default; <a href="#sec-extraction-checks" class="quarto-xref">Section&nbsp;10</a> explains the diagnostics and the additional checks that can be requested.</p>
 <p>Grounded capacitance is an explicit approximation: <code>--mode C</code> uses ideal conductors, while <code>--mode RC --coupling grounded</code> retains distributed resistance. The development-version options, floating-conductor treatment and standalone postprocessing are described in <a href="#sec-capacitance-coupling" class="quarto-xref">Section&nbsp;9</a>.</p>
 <p>Each run directory contains <code>kpex_result.json</code>, which records the output paths, warnings, errors and final status. A written netlist can coexist with failed checks, so inspect the exit status and diagnostics before simulation.</p>
 </section>
-<section id="sec-first-steps-pex25d" class="level2" data-number="2.4">
-<h2 data-number="2.4" class="anchored" data-anchor-id="sec-first-steps-pex25d"><span class="header-section-number">2.4</span> Generating PEX25D</h2>
+<section id="sec-first-steps-pex25d" class="level2" data-number="2.5">
+<h2 data-number="2.5" class="anchored" data-anchor-id="sec-first-steps-pex25d"><span class="header-section-number">2.5</span> Generating PEX25D</h2>
 <p><code>kpex pex25d</code> generates a PEX25D geometry and material description without running a solver. It is separate from the analytical KPEX/2.5D engine. See <a href="#sec-pex25d" class="quarto-xref">Section&nbsp;13.1</a> for the format specification, benefits, and standalone tools.</p>
 <p>From the KPEX source directory:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-label="1"></a><span class="ex">kpex</span> pex25d <span class="at">--pdk</span> sky130A <span class="at">--blackbox</span> y <span class="dt">\</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-label="2"></a>  <span class="at">--gds</span> testdata/designs/sky130A/nmos_diode2/nmos_diode2.gds.gz <span class="dt">\</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-label="2"></a>  <span class="at">--layout</span> testdata/designs/sky130A/nmos_diode2/nmos_diode2.gds.gz <span class="dt">\</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-label="3"></a>  <span class="at">--out-file</span> nmos_diode2.pex25d <span class="dt">\</span></span>
 <span id="cb4-4"><a href="#cb4-4" aria-label="4"></a>  <span class="at">--out-scene</span> nmos_diode2.pex25d.scene.pb</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The <code>.pex25d</code> file contains the text representation. The <code>.pex25d.scene.pb</code> file contains the resolved protobuf scene, including absolute layer heights and terminal intersections. Generation runs the reference validator by default; diagnostics determine the exit code even when output files have been written.</p>
@@ -1102,17 +1112,17 @@ Table&nbsp;2: Runtime version-check policies
 <span id="cb5-2"><a href="#cb5-2" aria-label="2"></a><span class="ex">pex25d</span> validate nmos_diode2.pex25d <span class="at">--strict</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>For a complete, hand-written file that can be validated and exported without layout generation, use the downloadable example in <a href="#sec-pex25d-example" class="quarto-xref">Section&nbsp;13.1.4</a>. Terminal semantics and the current state of KLayout-generated terminals are explained in <a href="#sec-pex25d-terminals" class="quarto-xref">Section&nbsp;13.1.5.9</a>. For explicit capacitance result exclusions that retain physical geometry and shielding, use the downloadable accounting variant in <a href="#sec-pex25d-accounting-example" class="quarto-xref">Section&nbsp;13.1.5.7.2</a>.</p>
 </section>
-<section id="sec-first-steps-run-fastercap-engine" class="level2" data-number="2.5">
-<h2 data-number="2.5" class="anchored" data-anchor-id="sec-first-steps-run-fastercap-engine"><span class="header-section-number">2.5</span> Running the <code>KPEX/FasterCap</code> engine</h2>
+<section id="sec-first-steps-run-fastercap-engine" class="level2" data-number="2.6">
+<h2 data-number="2.6" class="anchored" data-anchor-id="sec-first-steps-run-fastercap-engine"><span class="header-section-number">2.6</span> Running the <code>KPEX/FasterCap</code> engine</h2>
 <p>Preconditions:</p>
 <ul>
 <li><code>kpex</code> was installed, see <a href="#sec-intro-installation" class="quarto-xref">Section&nbsp;1.5</a></li>
 <li><code>FasterCap</code> was installed, see <a href="#sec-intro-installation" class="quarto-xref">Section&nbsp;1.5</a></li>
 </ul>
-<section id="sec-first-steps-field-solver-whitebox" class="level3" data-number="2.5.1">
-<h3 data-number="2.5.1" class="anchored" data-anchor-id="sec-first-steps-field-solver-whitebox"><span class="header-section-number">2.5.1</span> Extracting Full Capacitor Geometry</h3>
-<p>This example selects <code>--blackbox n</code> to extract the capacitor’s full geometry, following <a href="#sec-first-steps-field-solver-device-models" class="quarto-xref">Section&nbsp;2.2</a>. First, try the command without selecting an engine:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--blackbox</span> n <span class="at">--gds</span> <span class="dt">\</span></span>
+<section id="sec-first-steps-field-solver-whitebox" class="level3" data-number="2.6.1">
+<h3 data-number="2.6.1" class="anchored" data-anchor-id="sec-first-steps-field-solver-whitebox"><span class="header-section-number">2.6.1</span> Extracting Full Capacitor Geometry</h3>
+<p>This example selects <code>--blackbox n</code> to extract the capacitor’s full geometry, following <a href="#sec-first-steps-field-solver-device-models" class="quarto-xref">Section&nbsp;2.3</a>. First, try the command without selecting an engine:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--blackbox</span> n <span class="at">--layout</span> <span class="dt">\</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-label="2"></a>  testdata/designs/sky130A/<span class="pp">*</span>/cap_vpp_04p4x04p6_l1m1m2_noshield.gds.gz</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -1158,7 +1168,7 @@ Note
 </div>
 </div>
 <p>Now, to run the FasterCap engine (might take a couple of minutes):</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--blackbox</span> n <span class="at">--fastercap</span> <span class="at">--gds</span> <span class="dt">\</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--blackbox</span> n <span class="at">--fastercap</span> <span class="at">--layout</span> <span class="dt">\</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-label="2"></a>  testdata/designs/sky130A/<span class="pp">*</span>/cap_vpp_04p4x04p6_l1m1m2_noshield.gds.gz</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Within the output directory (defaults to <code>output</code>), <code>KPEX</code> creates a subdirectory <code>Geometries</code>, containing STL-files that provide a preview of the <code>FasterCap</code> input geometries. Use <code>MeshLab</code> (see <a href="#sec-intro-meshlab" class="quarto-xref">Section&nbsp;1.5.4</a>) to open and preview those files:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-label="1"></a><span class="fu">ls</span> <span class="at">-d</span> output/cap_vpp_04<span class="pp">*</span>/Geometries/<span class="pp">*</span>.stl</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1199,8 +1209,8 @@ Warning: capacitance matrix is not diagonally dominant due to row 2</code></pre>
 <p>In addition, a SPICE netlist is generated.</p>
 </section>
 </section>
-<section id="sec-first-steps-run-magic-engine" class="level2" data-number="2.6">
-<h2 data-number="2.6" class="anchored" data-anchor-id="sec-first-steps-run-magic-engine"><span class="header-section-number">2.6</span> Running the <code>KPEX/MAGIC</code> engine</h2>
+<section id="sec-first-steps-run-magic-engine" class="level2" data-number="2.7">
+<h2 data-number="2.7" class="anchored" data-anchor-id="sec-first-steps-run-magic-engine"><span class="header-section-number">2.7</span> Running the <code>KPEX/MAGIC</code> engine</h2>
 <p>Preconditions:</p>
 <ul>
 <li><code>kpex</code> was installed, see <a href="#sec-intro-installation" class="quarto-xref">Section&nbsp;1.5</a></li>
@@ -1209,10 +1219,10 @@ Warning: capacitance matrix is not diagonally dominant due to row 2</code></pre>
 <p>The <code>MAGIC</code> section of <code>kpex extract --help</code> describes the arguments and their defaults. Important arguments:</p>
 <ul>
 <li><code>--magicrc</code>: specify location of the <code>magicrc</code> file</li>
-<li><code>--gds</code>: path to the GDS input layout</li>
+<li><code>--layout</code>: path to the input layout (<a href="#sec-first-steps-layout" class="quarto-xref">Section&nbsp;2.2</a>)</li>
 <li><code>--magic</code>: enable magic engine</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--magic</span> <span class="at">--gds</span> <span class="dt">\</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--magic</span> <span class="at">--layout</span> <span class="dt">\</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-label="2"></a>  testdata/designs/sky130A/<span class="pp">*</span>/cap_vpp_04p4x04p6_l1m1m2_noshield.gds.gz</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div style="page-break-after: always;"></div>
 </section>
@@ -17885,14 +17895,14 @@ Note
 <h3 data-number="3.9.1" class="anchored" data-anchor-id="sec-corner-selection"><span class="header-section-number">3.9.1</span> Selecting Declared Scenarios</h3>
 <p>Both <code>kpex extract</code> and <code>kpex pex25d</code> accept <code>--corner</code>. A scenario names complete resistance, capacitance, physical-stack and optional device-reference datasets. With no explicit option, the catalog’s declared default is selected.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--2.5D</span> <span class="at">--mode</span> RC <span class="at">--corner</span> nominal <span class="dt">\</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-label="2"></a>  <span class="at">--gds</span> r_wire_voltage_divider_li1.gds.gz <span class="dt">\</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-label="2"></a>  <span class="at">--layout</span> r_wire_voltage_divider_li1.gds.gz <span class="dt">\</span></span>
 <span id="cb12-3"><a href="#cb12-3" aria-label="3"></a>  <span class="at">--out-netlist</span> divider.spice <span class="at">--out-result</span> divider-result.json</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>GDS: <a href="https://github.com/iic-jku/kpex/blob/main/testdata/designs/sky130A/test_patterns/r_wire_voltage_divider_li1.gds.gz" class="uri">https://github.com/iic-jku/kpex/blob/main/testdata/designs/sky130A/test_patterns/r_wire_voltage_divider_li1.gds.gz</a></p>
 <p>This example uses the bundled nominal data and a distributed wire pattern. Omitting <code>--corner nominal</code> produces the same technology selection while <code>nominal</code> is the catalog default.</p>
 <p>A separately supplied catalog can be selected explicitly:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--2.5D</span> <span class="at">--mode</span> RC <span class="dt">\</span></span>
 <span id="cb13-2"><a href="#cb13-2" aria-label="2"></a>  <span class="at">--tech-catalog</span> path/to/catalog.pb.json <span class="at">--corner</span> nominal <span class="dt">\</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-label="3"></a>  <span class="at">--gds</span> r_wire_voltage_divider_li1.gds.gz <span class="dt">\</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-label="3"></a>  <span class="at">--layout</span> r_wire_voltage_divider_li1.gds.gz <span class="dt">\</span></span>
 <span id="cb13-4"><a href="#cb13-4" aria-label="4"></a>  <span class="at">--out-netlist</span> divider.spice</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The catalog must identify the selected <code>--pdk</code>. A catalog for one process cannot silently change the layout/LVS interface of another. Scenario identifiers are case-sensitive: <code>nominal</code> and <code>Nominal</code> are different names.</p>
 <p>Unknown selections fail before the layout or LVS database is read. The diagnostic lists the valid scenarios, so a typo cannot silently fall back to nominal extraction.</p>
@@ -19805,7 +19815,7 @@ Table&nbsp;11: Capacitance components and selection examples
 <span id="cb15-3"><a href="#cb15-3" aria-label="3"></a>  <span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--2.5D</span> <span class="at">--mode</span> CC <span class="dt">\</span></span>
 <span id="cb15-4"><a href="#cb15-4" aria-label="4"></a>    <span class="at">--tech-catalog</span> sky130A-sensitivity/catalog.pb.json <span class="dt">\</span></span>
 <span id="cb15-5"><a href="#cb15-5" aria-label="5"></a>    <span class="at">--corner</span> <span class="st">"</span><span class="va">$corner</span><span class="st">"</span> <span class="dt">\</span></span>
-<span id="cb15-6"><a href="#cb15-6" aria-label="6"></a>    <span class="at">--gds</span> overlap_plates_100um_x_100um_li1_m1.gds.gz <span class="dt">\</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-label="6"></a>    <span class="at">--layout</span> overlap_plates_100um_x_100um_li1_m1.gds.gz <span class="dt">\</span></span>
 <span id="cb15-7"><a href="#cb15-7" aria-label="7"></a>    <span class="at">--out-dir</span> <span class="st">"output/</span><span class="va">$corner</span><span class="st">"</span> <span class="dt">\</span></span>
 <span id="cb15-8"><a href="#cb15-8" aria-label="8"></a>    <span class="at">--out-netlist</span> <span class="st">"output/</span><span class="va">$corner</span><span class="st">.spice"</span> <span class="dt">\</span></span>
 <span id="cb15-9"><a href="#cb15-9" aria-label="9"></a>    <span class="at">--out-result</span> <span class="st">"output/</span><span class="va">$corner</span><span class="st">.json"</span></span>
@@ -19960,7 +19970,7 @@ Table&nbsp;13: Terminal resistance of the same fixed strip
 <h3 data-number="3.9.9" class="anchored" data-anchor-id="sec-corner-cmos5l-resistance"><span class="header-section-number">3.9.9</span> Varying CMOS5L Resistance at Fixed Geometry</h3>
 <p>The <code>ihp-sg13cmos5l</code> catalog provides <code>fixed-layout-low-r</code> and <code>fixed-layout-high-r</code>. They select complete resistance tables for the existing extracted interconnect layers, contacts and vias, while retaining nominal capacitance and the drawn geometry. Select a scenario with the usual extraction options:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> ihp-sg13cmos5l <span class="at">--2.5D</span> <span class="at">--mode</span> RC <span class="dt">\</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-label="2"></a>  <span class="at">--corner</span> fixed-layout-low-r <span class="at">--gds</span> design.gds <span class="dt">\</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-label="2"></a>  <span class="at">--corner</span> fixed-layout-low-r <span class="at">--layout</span> design.gds <span class="dt">\</span></span>
 <span id="cb17-3"><a href="#cb17-3" aria-label="3"></a>  <span class="at">--out-netlist</span> design-low-r.spice <span class="at">--out-result</span> design-low-r.json</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Use <code>fixed-layout-high-r</code> for the corresponding high-resistance extraction, or <code>nominal</code> for the unchanged default. The narrower <code>gatpoly-low-sheet</code> and <code>gatpoly-high-sheet</code> scenarios vary only <code>GatPoly</code>; all their other resistance rows remain nominal.</p>
 <section id="sec-corner-cmos5l-resistance-laws" class="level4" data-number="3.9.9.1">
@@ -20417,12 +20427,12 @@ Table&nbsp;20: Fixed-layout <code>gf180mcuD</code> contact sensitivity in <span 
 </figure>
 </div>
 <p>The primary <a href="https://github.com/fossi-foundation/gf180mcu-pdk/blob/25ed9c64b64b8e1b93cc4d2d5cade4cd82383a9a/docs/analog/spice/elec_specs/tables_clear/5_General_Specification2.csv">contact specification</a> writes <code>--</code> for all minimum values. That means <strong>unspecified</strong>, not zero. The separately named ideal-contact scenario follows the explicit zeros in the maintained <a href="https://github.com/fossi-foundation/open-pdks/blob/5740c4a81c42f9fe4af5ef2ee258a99151053d28/gf180mcu/magic/gf180mcu-extract.tech#L330-L435"><code>MAGIC</code> low-R extraction block</a>. It is not a measured physical lower limit. The reference and high datasets record only the primary nonzero values.</p>
-<p>The <code>Poly2</code> reference contact remains 5.9 Ω/cut. The contact from <code>Nwell</code> uses the established <code>Nplus</code> contact mapping, and the MIM top landing uses the <code>Via4</code> per-cut law. With <code>--blackbox y</code>, recognized compact devices retain their own models and terminal boundaries (<a href="#sec-first-steps-run-2_5d" class="quarto-xref">Section&nbsp;2.3</a>).</p>
+<p>The <code>Poly2</code> reference contact remains 5.9 Ω/cut. The contact from <code>Nwell</code> uses the established <code>Nplus</code> contact mapping, and the MIM top landing uses the <code>Via4</code> per-cut law. With <code>--blackbox y</code>, recognized compact devices retain their own models and terminal boundaries (<a href="#sec-first-steps-run-2_5d" class="quarto-xref">Section&nbsp;2.4</a>).</p>
 </section>
 <section id="sec-corner-gf180-resistance-selection" class="level4" data-number="3.9.11.3">
 <h4 data-number="3.9.11.3" class="anchored" data-anchor-id="sec-corner-gf180-resistance-selection"><span class="header-section-number">3.9.11.3</span> Selecting the Sensitivity</h4>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> gf180mcuD <span class="at">--2.5D</span> <span class="at">--mode</span> RC <span class="at">--blackbox</span> y <span class="dt">\</span></span>
-<span id="cb20-2"><a href="#cb20-2" aria-label="2"></a>  <span class="at">--corner</span> fixed-layout-reference-r <span class="at">--gds</span> design.gds <span class="dt">\</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-label="2"></a>  <span class="at">--corner</span> fixed-layout-reference-r <span class="at">--layout</span> design.gds <span class="dt">\</span></span>
 <span id="cb20-3"><a href="#cb20-3" aria-label="3"></a>  <span class="at">--out-netlist</span> design-reference-r.spice</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Select <code>fixed-layout-high-r</code> or <code>fixed-layout-low-r-ideal-contacts</code> explicitly for the other comparisons. Do not interpret the default <code>nominal</code> result as the midpoint of this plate-resistance range.</p>
 <p>The <a href="../data/tech/gf180mcuD/resistance/fixed-layout-low-r-ideal-contacts.pb.json">ideal-contact low-R dataset</a>, <a href="../data/tech/gf180mcuD/resistance/fixed-layout-reference-r.pb.json">reference dataset</a>, and <a href="../data/tech/gf180mcuD/resistance/fixed-layout-high-r.pb.json">high-R dataset</a> record the exact source revisions, hashes and assumptions.</p>
@@ -21036,7 +21046,7 @@ C_{\mathrm{reference}}=m\left[C_AWL+2C_P(W+L)\right].
 <span id="cb28-5"><a href="#cb28-5" aria-label="5"></a><span class="cf">for</span> corner <span class="kw">in</span> mim-low-c mim-high-c<span class="kw">;</span> <span class="cf">do</span></span>
 <span id="cb28-6"><a href="#cb28-6" aria-label="6"></a>  <span class="ex">kpex</span> extract <span class="at">--pdk</span> ihp-sg13g2 <span class="at">--2.5D</span> <span class="at">--mode</span> CC <span class="dt">\</span></span>
 <span id="cb28-7"><a href="#cb28-7" aria-label="7"></a>    <span class="at">--blackbox</span> y <span class="at">--halo</span> 8 <span class="at">--scale</span> y <span class="dt">\</span></span>
-<span id="cb28-8"><a href="#cb28-8" aria-label="8"></a>    <span class="at">--gds</span> <span class="st">"</span><span class="va">$layouts</span><span class="st">/</span><span class="va">$pattern</span><span class="st">.gds.gz"</span> <span class="dt">\</span></span>
+<span id="cb28-8"><a href="#cb28-8" aria-label="8"></a>    <span class="at">--layout</span> <span class="st">"</span><span class="va">$layouts</span><span class="st">/</span><span class="va">$pattern</span><span class="st">.gds.gz"</span> <span class="dt">\</span></span>
 <span id="cb28-9"><a href="#cb28-9" aria-label="9"></a>    <span class="at">--lvsdb</span> <span class="st">"</span><span class="va">$lvsdbs</span><span class="st">/</span><span class="va">$pattern</span><span class="st">.lvsdb.gz"</span> <span class="dt">\</span></span>
 <span id="cb28-10"><a href="#cb28-10" aria-label="10"></a>    <span class="at">--tech-catalog</span> ihp-mim-reference/catalog.pb.json <span class="dt">\</span></span>
 <span id="cb28-11"><a href="#cb28-11" aria-label="11"></a>    <span class="at">--corner</span> <span class="st">"</span><span class="va">$corner</span><span class="st">"</span> <span class="at">--check-device-caps</span> <span class="dt">\</span></span>
@@ -21165,7 +21175,7 @@ Figure&nbsp;10: The two values describe the same terminal pair under the same se
 <h1 data-number="4"><span class="header-section-number">4</span> <code>KPEX/FasterCap</code> Engine</h1>
 <p><code>FasterCap</code> is a 3D and 2D parallel capacitance field solver, inspired by <code>FastCap2</code>. The maintained fork is <a href="https://github.com/iic-jku/FasterCap"><code>iic-jku/FasterCap</code></a>.</p>
 <p>Starting from an input layout (e.g.&nbsp;GDS file) and a process stack-up (part of the <a href="#sec-tech-def" class="quarto-xref">Section&nbsp;3.3</a>), <code>KPEX</code> creates input geometries for <code>FasterCap</code>. After running <code>FasterCap</code>, the Maxwell capacitance matrix is parsed and interpreted to obtain the parasitic capacitances.</p>
-<p>See <a href="#sec-first-steps-run-fastercap-engine" class="quarto-xref">Section&nbsp;2.5</a> to get started with a first extraction example.</p>
+<p>See <a href="#sec-first-steps-run-fastercap-engine" class="quarto-xref">Section&nbsp;2.6</a> to get started with a first extraction example.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="figures/kpex-engine-fastercap-overview.svg" class="img-fluid figure-img"></p>
@@ -21233,7 +21243,7 @@ Figure&nbsp;11: MOM Capacitor
 </figcaption>
 </figure>
 </div>
-<p><a href="#fig-fastercap-mom-example" class="quarto-xref">Figure&nbsp;11</a> depicts the MOM capacitor from <a href="#sec-first-steps-run-fastercap-engine" class="quarto-xref">Section&nbsp;2.5</a>.</p>
+<p><a href="#fig-fastercap-mom-example" class="quarto-xref">Figure&nbsp;11</a> depicts the MOM capacitor from <a href="#sec-first-steps-run-fastercap-engine" class="quarto-xref">Section&nbsp;2.6</a>.</p>
 <p>The corresponding schematic representation of <a href="#fig-fastercap-maxwell-capacitance-matrix-schematic" class="quarto-xref">Figure&nbsp;12</a> contains 3 conductors (<span class="math inline">\(N_1\)</span>, <span class="math inline">\(N_2\)</span> and <span class="math inline">\(N_3\)</span>), and coupling capacitances:</p>
 <ul>
 <li>Capacitances between conductors: <span class="math inline">\(C_{ij} \text{ where } i \ne j\)</span>
@@ -21260,7 +21270,7 @@ Figure&nbsp;12: Schematic representation of the MOM capacitor.
 <section id="output-maxwell-capacitance-matrix" class="level2" data-number="4.3">
 <h2 data-number="4.3" class="anchored" data-anchor-id="output-maxwell-capacitance-matrix"><span class="header-section-number">4.3</span> Output Maxwell Capacitance Matrix</h2>
 <p>A Maxwell capacitance matrix <span class="citation" data-cites="Maxwell_1873">(<a href="#ref-Maxwell_1873" role="doc-biblioref">Maxwell 1873</a>)</span> provides the relation between voltages on a set of conductors and the charges on these conductors, as described by the <code>FasterCap</code> author in the white paper <span class="citation" data-cites="fastfieldsolvers-maxwell-capacitance-matrix">(<a href="#ref-fastfieldsolvers-maxwell-capacitance-matrix" role="doc-biblioref">Di Lorenzo 2023</a>)</span>.</p>
-<p><code>FasterCap</code> log output prints the Maxwell capacitance matrix (one for each iteration/refinement). The log and its interpretation below are of an earlier version of <code>KPEX</code>, which named the substrate <code>VSUBS</code>. <code>KPEX</code> now names it after the substrate net of the LVS netlist, <code>SUB</code> for this MOM capacitor (<a href="#sec-first-steps-field-solver-whitebox" class="quarto-xref">Section&nbsp;2.5.1</a>).</p>
+<p><code>FasterCap</code> log output prints the Maxwell capacitance matrix (one for each iteration/refinement). The log and its interpretation below are of an earlier version of <code>KPEX</code>, which named the substrate <code>VSUBS</code>. <code>KPEX</code> now names it after the substrate net of the LVS netlist, <code>SUB</code> for this MOM capacitor (<a href="#sec-first-steps-field-solver-whitebox" class="quarto-xref">Section&nbsp;2.6.1</a>).</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="figures/fastercap-maxwell-capacitance-matrix-log.svg" class="img-fluid figure-img" style="width:80.0%"></p>
@@ -22703,7 +22713,7 @@ Table&nbsp;43: Coverage describes the presence of evidence, not whether its nume
 </section>
 <section id="sec-kpex-magic" class="level1" data-number="7">
 <h1 data-number="7"><span class="header-section-number">7</span> <code>KPEX/MAGIC</code> Engine</h1>
-<p>This engine is merely just a wrapper around <code>magic</code>, which prepares a TCL script that opens the layout file and starts MAGIC’s PEX flow. See <a href="#sec-first-steps-run-magic-engine" class="quarto-xref">Section&nbsp;2.6</a> to get started with a first extraction example.</p>
+<p>This engine is merely just a wrapper around <code>magic</code>, which prepares a TCL script that opens the layout file and starts MAGIC’s PEX flow. See <a href="#sec-first-steps-run-magic-engine" class="quarto-xref">Section&nbsp;2.7</a> to get started with a first extraction example.</p>
 <p>The following chapter will illustrate concepts of the parasitic extraction done in <code>MAGIC</code>, also motivated by the fact that the engine in <a href="#sec-engine-kpex-2_5D" class="quarto-xref">Section&nbsp;8</a> will be based on those. Major parts of this illustration, the figures and concepts are based on work done by <code>MAGIC</code> maintainer Tim Edwards, especially his talk from FSiC conference 2022 <span class="citation" data-cites="edwards-2022-fsic-talk">(<a href="#ref-edwards-2022-fsic-talk" role="doc-biblioref">Edwards 2022</a>)</span> and a (conceptual follow-up) ChipsAlliance meeting on April 4, 2023, see <span class="citation" data-cites="edwards-2023-chipsalliance-talk-video">(<a href="#ref-edwards-2023-chipsalliance-talk-video" role="doc-biblioref">Edwards 2023b</a>)</span> and <span class="citation" data-cites="edwards-2023-chipsalliance-talk-slides">(<a href="#ref-edwards-2023-chipsalliance-talk-slides" role="doc-biblioref">Edwards 2023a</a>)</span>. In addition, code review and debugging of the MAGIC codebase was performed.</p>
 <section id="magic-database-units" class="level2" data-number="7.1">
 <h2 data-number="7.1" class="anchored" data-anchor-id="magic-database-units"><span class="header-section-number">7.1</span> MAGIC database units</h2>
@@ -23359,7 +23369,7 @@ Table&nbsp;45: Ways to select what is left out
 </div>
 </figure>
 </div>
-<p>By default, nothing is left out, so that a netlist doesn’t change without one of these. Markers and cells are read from the GDS, so that these options need <code>--gds</code>, also together with <code>--lvsdb</code>, as an LVS database only has the shapes of nets.</p>
+<p>By default, nothing is left out, so that a netlist doesn’t change without one of these. Markers and cells are read from the layout, so that these options need <code>--layout</code>, also together with <code>--lvsdb</code>, as an LVS database only has the shapes of nets.</p>
 <p>The options work with <code>--2.5D</code>, <code>--fastercap</code> and <code>--fastcap</code> (<a href="#sec-kpex-2_5D-exclusion-field-solvers" class="quarto-xref">Section&nbsp;8.3.9</a>), not with <code>--magic</code>.</p>
 <section id="sec-kpex-2_5D-exclusion-pdks" class="level3" data-number="8.3.1">
 <h3 data-number="8.3.1" class="anchored" data-anchor-id="sec-kpex-2_5D-exclusion-pdks"><span class="header-section-number">8.3.1</span> What the PDKs Mark</h3>
@@ -24402,7 +24412,7 @@ Figure&nbsp;41: Test pattern <code>cut_coil</code>
 </div>
 </div>
 </div>
-<p>With <code>kpex extract --pdk ihp-sg13g2 --gds cut_coil.gds.gz --2.5D --mode RC --cut coil=xind --cut-keep-net VDD</code>:</p>
+<p>With <code>kpex extract --pdk ihp-sg13g2 --layout cut_coil.gds.gz --2.5D --mode RC --cut coil=xind --cut-keep-net VDD</code>:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb49"><pre class="sourceCode numberSource spice number-lines code-with-copy"><code class="sourceCode"><span id="cb49-1"><a href="#cb49-1" aria-label="1"></a>.SUBCKT cut_coil OSCN OSCP sub! VC VCT VDD xind__CT xind__LA xind__LB</span>
 <span id="cb49-2"><a href="#cb49-2" aria-label="2"></a>Cext_1 OSCN sub! 1.13183f</span>
 <span id="cb49-3"><a href="#cb49-3" aria-label="3"></a>Cext_2 OSCP sub! 1.13183f</span>
@@ -24560,7 +24570,7 @@ Table&nbsp;58: Capacitances of <code>exclusion_coil_guard_ring</code>
 <section id="power-grid-of-block" class="level4" data-number="8.3.10.3">
 <h4 data-number="8.3.10.3" class="anchored" data-anchor-id="power-grid-of-block"><span class="header-section-number">8.3.10.3</span> Power Grid of Block</h4>
 <p><a href="https://github.com/iic-jku/kpex/issues/85">#85</a> extracts a block whose power grid is part of the top level:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb51-1"><a href="#cb51-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> ihp-sg13g2 <span class="at">--gds</span> block.gds.gz <span class="at">--2.5D</span> <span class="at">--mode</span> RC <span class="dt">\</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb51-1"><a href="#cb51-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> ihp-sg13g2 <span class="at">--layout</span> block.gds.gz <span class="at">--2.5D</span> <span class="at">--mode</span> RC <span class="dt">\</span></span>
 <span id="cb51-2"><a href="#cb51-2" aria-label="2"></a>             <span class="at">--exclude-net</span> VDD <span class="at">--exclude-net</span> VSS</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>So <code>VDD</code> and <code>VSS</code> are ideal nodes of the netlist, with all device terminals on them, and each signal keeps its load to them, as the grid stays in the field model. For debugging, leaving out the resistance of one net at a time shows what it adds to a simulation.</p>
 </section>
@@ -24605,15 +24615,15 @@ Table&nbsp;59: Choosing the port-label policy
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;"><code>--gds</code>, <code>--port-labels auto</code>, top cell has a pin label</td>
+<td style="text-align: left;"><code>--layout</code>, <code>--port-labels auto</code>, top cell has a pin label</td>
 <td style="text-align: left;">Top-level labels</td>
 </tr>
 <tr class="even">
-<td style="text-align: left;"><code>--gds</code>, <code>--port-labels auto</code>, no top-level pin label</td>
+<td style="text-align: left;"><code>--layout</code>, <code>--port-labels auto</code>, no top-level pin label</td>
 <td style="text-align: left;">Labels across the hierarchy</td>
 </tr>
 <tr class="odd">
-<td style="text-align: left;"><code>--gds</code>, <code>--port-labels top</code></td>
+<td style="text-align: left;"><code>--layout</code>, <code>--port-labels top</code></td>
 <td style="text-align: left;">Top-level labels, even when there are none</td>
 </tr>
 <tr class="even">
@@ -24625,7 +24635,7 @@ Table&nbsp;59: Choosing the port-label policy
 </div>
 </figure>
 </div>
-<p><code>auto</code> is the default. <code>--port-labels top</code> needs <code>--gds</code>, including when an LVS database supplies the extracted nets. Substrate handling and top-level text-only ports remain in place. Selecting top-level labels does not remove the child geometry or the internal nets from extraction.</p>
+<p><code>auto</code> is the default. <code>--port-labels top</code> needs <code>--layout</code>, including when an LVS database supplies the extracted nets. Substrate handling and top-level text-only ports remain in place. Selecting top-level labels does not remove the child geometry or the internal nets from extraction.</p>
 </section>
 <section id="sec-netlist-port-order" class="level3" data-number="8.4.2">
 <h3 data-number="8.4.2" class="anchored" data-anchor-id="sec-netlist-port-order"><span class="header-section-number">8.4.2</span> Keeping Positional Calls Correct</h3>
@@ -24642,7 +24652,7 @@ Table&nbsp;59: Choosing the port-label policy
 <h4 data-number="8.4.2.1" class="anchored" data-anchor-id="sec-netlist-port-example"><span class="header-section-number">8.4.2.1</span> Transistor with Schematic Port Order</h4>
 <p>Download <a href="../data/netlists/ordered.spice">ordered.spice</a>, whose top declaration is <code>.subckt nfet_li1 S G D</code> and whose transistor is named <code>Xtail</code>. From the <code>KPEX</code> source directory, run:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb52-1"><a href="#cb52-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--2.5D</span> <span class="at">--mode</span> CC <span class="at">--blackbox</span> y <span class="dt">\</span></span>
-<span id="cb52-2"><a href="#cb52-2" aria-label="2"></a>  <span class="at">--gds</span> testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz <span class="dt">\</span></span>
+<span id="cb52-2"><a href="#cb52-2" aria-label="2"></a>  <span class="at">--layout</span> testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz <span class="dt">\</span></span>
 <span id="cb52-3"><a href="#cb52-3" aria-label="3"></a>  <span class="at">--schematic</span> ordered.spice <span class="at">--out-netlist</span> ordered-extracted.spice</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>GDS: <a href="https://github.com/iic-jku/kpex/blob/main/testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz" class="uri">https://github.com/iic-jku/kpex/blob/main/testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz</a></p>
 <p>The declaration and device lines from that run are:</p>
@@ -24790,7 +24800,7 @@ Figure&nbsp;44: The native device and the external wrapper share d, g, s and b. 
 <h4 data-number="8.5.1.1" class="anchored" data-anchor-id="sec-dspf-example"><span class="header-section-number">8.5.1.1</span> Transistor in DSPF</h4>
 <p>The transistor of <a href="#sec-netlist-port-example" class="quarto-xref">Section&nbsp;8.4.2.1</a>, with <a href="../data/netlists/ordered.spice">ordered.spice</a>, from the <code>KPEX</code> source directory:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb58-1"><a href="#cb58-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--2.5D</span> <span class="at">--mode</span> RC <span class="at">--blackbox</span> y <span class="dt">\</span></span>
-<span id="cb58-2"><a href="#cb58-2" aria-label="2"></a>  <span class="at">--gds</span> testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz <span class="dt">\</span></span>
+<span id="cb58-2"><a href="#cb58-2" aria-label="2"></a>  <span class="at">--layout</span> testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz <span class="dt">\</span></span>
 <span id="cb58-3"><a href="#cb58-3" aria-label="3"></a>  <span class="at">--schematic</span> ordered.spice <span class="at">--netlist-format</span> dspf <span class="dt">\</span></span>
 <span id="cb58-4"><a href="#cb58-4" aria-label="4"></a>  <span class="at">--out-netlist</span> nfet_li1.dspf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>GDS: <a href="https://github.com/iic-jku/kpex/blob/main/testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz" class="uri">https://github.com/iic-jku/kpex/blob/main/testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz</a></p>
@@ -24854,7 +24864,7 @@ Figure&nbsp;44: The native device and the external wrapper share d, g, s and b. 
 <h4 data-number="8.5.1.2" class="anchored" data-anchor-id="sec-dspf-single-node"><span class="header-section-number">8.5.1.2</span> Nets Without Resistor Networks</h4>
 <p><code>--mode C</code> and <code>CC</code> extract no resistor networks. Each net is then a single node, without a location: the port on the net, otherwise <code>&lt;net&gt;:1</code>, or the device terminal if it is the only one on the net. The other terminals of the net are tied to it.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb62"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb62-1"><a href="#cb62-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--2.5D</span> <span class="at">--mode</span> CC <span class="at">--blackbox</span> y <span class="dt">\</span></span>
-<span id="cb62-2"><a href="#cb62-2" aria-label="2"></a>  <span class="at">--gds</span> testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz <span class="dt">\</span></span>
+<span id="cb62-2"><a href="#cb62-2" aria-label="2"></a>  <span class="at">--layout</span> testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz <span class="dt">\</span></span>
 <span id="cb62-3"><a href="#cb62-3" aria-label="3"></a>  <span class="at">--schematic</span> ordered.spice <span class="at">--netlist-format</span> dspf <span class="dt">\</span></span>
 <span id="cb62-4"><a href="#cb62-4" aria-label="4"></a>  <span class="at">--out-netlist</span> nfet_li1_cc.dspf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The block of <code>D</code> becomes:</p>
@@ -24885,7 +24895,7 @@ Figure&nbsp;45: The net <code>D</code> of <code>--mode CC</code>: one node, with
 <h4 data-number="8.5.1.3" class="anchored" data-anchor-id="sec-dspf-reduced"><span class="header-section-number">8.5.1.3</span> Reducing the DSPF Netlist</h4>
 <p><code>--reduce</code> reduces the resistor networks of <code>--mode R</code> and <code>RC</code> in the DSPF netlist with the settings of the SPICE netlist: both keep the ports and the device terminals. Other nodes close to the time-constant threshold may remain in only one of them, as the SPICE netlist is reduced from its rounded values and the DSPF netlist from the extracted ones.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb64"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb64-1"><a href="#cb64-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--2.5D</span> <span class="at">--mode</span> RC <span class="at">--blackbox</span> y <span class="dt">\</span></span>
-<span id="cb64-2"><a href="#cb64-2" aria-label="2"></a>  <span class="at">--gds</span> testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz <span class="dt">\</span></span>
+<span id="cb64-2"><a href="#cb64-2" aria-label="2"></a>  <span class="at">--layout</span> testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz <span class="dt">\</span></span>
 <span id="cb64-3"><a href="#cb64-3" aria-label="3"></a>  <span class="at">--schematic</span> ordered.spice <span class="at">--netlist-format</span> dspf <span class="at">--reduce</span> ticer <span class="dt">\</span></span>
 <span id="cb64-4"><a href="#cb64-4" aria-label="4"></a>  <span class="at">--out-netlist</span> nfet_li1_ticer.dspf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>TICER can eliminate a node other than the ports and device terminals if its time constant is at most <code>--reduce-tau</code>, <code>0.1p</code> by default, and it has at most five neighbors through resistors. Of the 14 nodes of the DSPF netlist, the 8 ports and device terminals remain. The block of <code>D</code> becomes:</p>
@@ -25250,11 +25260,11 @@ Table&nbsp;64: Extraction modes and their electrical meaning
 <p><code>--mode CC --coupling grounded</code> is equivalent to <code>--mode C</code>. <code>--coupling coupled</code> explicitly retains the default policy for <code>CC</code> or <code>RC</code>. It cannot be combined with <code>C</code>. <code>R</code> has no capacitance policy to select.</p>
 <p>For grounded capacitance with ideal interconnects:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb70"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb70-1"><a href="#cb70-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--2.5D</span> <span class="at">--mode</span> C <span class="at">--blackbox</span> y <span class="dt">\</span></span>
-<span id="cb70-2"><a href="#cb70-2" aria-label="2"></a>  <span class="at">--gds</span> layout.gds <span class="at">--out-netlist</span> layout-c.spice</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb70-2"><a href="#cb70-2" aria-label="2"></a>  <span class="at">--layout</span> layout.gds <span class="at">--out-netlist</span> layout-c.spice</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>For grounded coupling while retaining the distributed resistance:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb71"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb71-1"><a href="#cb71-1" aria-label="1"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> sky130A <span class="at">--2.5D</span> <span class="at">--mode</span> RC <span class="dt">\</span></span>
 <span id="cb71-2"><a href="#cb71-2" aria-label="2"></a>  <span class="at">--coupling</span> grounded <span class="at">--blackbox</span> y <span class="dt">\</span></span>
-<span id="cb71-3"><a href="#cb71-3" aria-label="3"></a>  <span class="at">--gds</span> layout.gds <span class="at">--out-netlist</span> layout-rc.spice</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb71-3"><a href="#cb71-3" aria-label="3"></a>  <span class="at">--layout</span> layout.gds <span class="at">--out-netlist</span> layout-rc.spice</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The reference is the extracted substrate net, or the substrate net the tech info names when the layout has none (e.g.&nbsp;<code>sky130_gnd</code>). It is not implicitly SPICE node <code>0</code>. Connect the exported reference to the intended testbench potential.</p>
 </section>
 <section id="sec-coupling-floating" class="level2" data-number="9.2">
@@ -25848,8 +25858,8 @@ Figure&nbsp;51: The sampled check follows the analytic error of the series RC ex
 <section id="sec-device-capacitance-check" class="level2" data-number="10.4">
 <h2 data-number="10.4" class="anchored" data-anchor-id="sec-device-capacitance-check"><span class="header-section-number">10.4</span> Comparing Device Capacitance with a Model</h2>
 <p>In <code>KPEX/2.5D</code>, a blackboxed capacitor keeps its device model in the netlist. The extractor suppresses coupling between its internal plates so that the netlist does not count that capacitance twice. Ordinarily, that suppression also hides a useful diagnostic: how closely would the geometry-based extraction agree with the device’s nominal capacitance?</p>
-<p>For field solvers, retaining a metal-capacitor model needs intrinsic device ownership that is not yet implemented; <a href="#sec-first-steps-field-solver-device-models" class="quarto-xref">Section&nbsp;2.2</a> explains the guard and supported alternatives.</p>
-<p><code>--check-device-caps</code> observes those otherwise suppressed contributions. It does not add them to the exported netlist. The prerequisites are <code>--gds</code>, <code>--2.5D</code>, <code>--blackbox y</code>, and <code>--mode CC</code> or <code>--mode RC</code>.</p>
+<p>For field solvers, retaining a metal-capacitor model needs intrinsic device ownership that is not yet implemented; <a href="#sec-first-steps-field-solver-device-models" class="quarto-xref">Section&nbsp;2.3</a> explains the guard and supported alternatives.</p>
+<p><code>--check-device-caps</code> observes those otherwise suppressed contributions. It does not add them to the exported netlist. The prerequisites are <code>--layout</code>, <code>--2.5D</code>, <code>--blackbox y</code>, and <code>--mode CC</code> or <code>--mode RC</code>.</p>
 <section id="sec-device-capacitance-observer" class="level3" data-number="10.4.1">
 <h3 data-number="10.4.1" class="anchored" data-anchor-id="sec-device-capacitance-observer"><span class="header-section-number">10.4.1</span> Selecting the Geometry</h3>
 <p>The comparison identifies the selected device’s recognition marker in the original layout, using its terminal geometry and the recognition layers declared by the technology. It then observes coupling only when both participating plate shapes:</p>
@@ -25899,7 +25909,7 @@ Figure&nbsp;52: The MOM plates occupy the recognition marker. The separate <code
 <span id="cb85-3"><a href="#cb85-3" aria-label="3"></a><span class="va">lvsdbs</span><span class="op">=</span><span class="st">"</span><span class="va">$KPEX_DIR</span><span class="st">/testdata/lvsdb/ihp-sg13g2/test_patterns"</span></span>
 <span id="cb85-4"><a href="#cb85-4" aria-label="4"></a><span class="ex">kpex</span> extract <span class="at">--pdk</span> ihp-sg13g2 <span class="at">--2.5D</span> <span class="at">--mode</span> CC <span class="dt">\</span></span>
 <span id="cb85-5"><a href="#cb85-5" aria-label="5"></a>  <span class="at">--blackbox</span> y <span class="at">--halo</span> 8 <span class="at">--scale</span> y <span class="dt">\</span></span>
-<span id="cb85-6"><a href="#cb85-6" aria-label="6"></a>  <span class="at">--gds</span> <span class="st">"</span><span class="va">$layouts</span><span class="st">/</span><span class="va">$pattern</span><span class="st">.gds.gz"</span> <span class="dt">\</span></span>
+<span id="cb85-6"><a href="#cb85-6" aria-label="6"></a>  <span class="at">--layout</span> <span class="st">"</span><span class="va">$layouts</span><span class="st">/</span><span class="va">$pattern</span><span class="st">.gds.gz"</span> <span class="dt">\</span></span>
 <span id="cb85-7"><a href="#cb85-7" aria-label="7"></a>  <span class="at">--lvsdb</span> <span class="st">"</span><span class="va">$lvsdbs</span><span class="st">/</span><span class="va">$pattern</span><span class="st">.lvsdb.gz"</span> <span class="dt">\</span></span>
 <span id="cb85-8"><a href="#cb85-8" aria-label="8"></a>  <span class="at">--check-device-caps</span> <span class="at">--out-dir</span> checks-mom <span class="dt">\</span></span>
 <span id="cb85-9"><a href="#cb85-9" aria-label="9"></a>  <span class="at">--out-result</span> checks-mom.json</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -29298,7 +29308,7 @@ Figure&nbsp;62: A floating body labeled <code>VSS</code> couples capacitively to
 </ul>
 <p><code>CAP_EXCLUDE_SUBSTRATE</code> selects the physical reference body. It does not exclude coupling to every routed conductor sharing the reference’s electrical net name. Net names must name a connected net; <code>FLOATING</code> is not a connected net. The reference net itself may be listed.</p>
 <p>Overlapping regions retain all their memberships. A policy applies when its own membership and layer conditions match; another overlapping region does not broaden those conditions. A mask touching only a conductor edge selects no area.</p>
-<p>These are explicit result policies. They do not infer the intrinsic capacitance owned by a compact device model from a terminal mask or from two net names. In particular, they do not make field-solver extraction with retained metal-capacitor models safe. <code>kpex extract</code> rejects that combination before geometry generation, as described in <a href="#sec-first-steps-field-solver-device-models" class="quarto-xref">Section&nbsp;2.2</a>.</p>
+<p>These are explicit result policies. They do not infer the intrinsic capacitance owned by a compact device model from a terminal mask or from two net names. In particular, they do not make field-solver extraction with retained metal-capacitor models safe. <code>kpex extract</code> rejects that combination before geometry generation, as described in <a href="#sec-first-steps-field-solver-device-models" class="quarto-xref">Section&nbsp;2.3</a>.</p>
 </section>
 <section id="sec-pex25d-accounting-example" class="level5" data-number="13.1.5.7.2">
 <h5 data-number="13.1.5.7.2" class="anchored" data-anchor-id="sec-pex25d-accounting-example"><span class="header-section-number">13.1.5.7.2</span> Run the Accounting Example</h5>
@@ -29560,7 +29570,7 @@ R(T) = R_{\mathrm{ref}}\left[1 + TC1\,(T-T_{\mathrm{ref}})
 <p>Reading, converting and summarizing artifacts do not require KLayout, a layout, LVS or a running solver. Structural accounting checks are also independent of KLayout. Resolution of accounting masks requires the KLayout geometry backend; <code>validate</code> on an unresolved file performs that resolution too. Geometry-only stack resolution retains its format-only path. Generating from a layout and exporting through the current meshing backend also require KLayout. This is a runtime distinction; the distributed <code>kpex</code> package still declares KLayout as a dependency.</p>
 <section id="sec-pex25d-generate" class="level4" data-number="13.1.6.1">
 <h4 data-number="13.1.6.1" class="anchored" data-anchor-id="sec-pex25d-generate"><span class="header-section-number">13.1.6.1</span> Generate from a layout: <code>kpex pex25d</code></h4>
-<p>This subcommand runs layout connectivity extraction through LVS, combines it with the selected PDK’s stack and resistance data, and writes artifacts in the PEX25D format before solver execution. The layout example in <a href="#sec-first-steps-pex25d" class="quarto-xref">Section&nbsp;2.4</a> shows both outputs. At least one output must be requested, and the two paths must differ.</p>
+<p>This subcommand runs layout connectivity extraction through LVS, combines it with the selected PDK’s stack and resistance data, and writes artifacts in the PEX25D format before solver execution. The layout example in <a href="#sec-first-steps-pex25d" class="quarto-xref">Section&nbsp;2.5</a> shows both outputs. At least one output must be requested, and the two paths must differ.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">
@@ -30408,13 +30418,13 @@ Yu, Wenjian, Mengsheng Zhang, and Zeyi Wang. 2006. <span>“Efficient 3-d Extrac
 </section><section class="quarto-appendix-contents" id="quarto-reuse"><h2 class="anchored quarto-appendix-heading">Reuse</h2><div class="quarto-appendix-contents"><div>Apache-2.0 license</div></div></section><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{köhler2026,
   author = {Köhler, Martin},
   title = {KPEX {Documentation}},
-  date = {2026-12-20},
+  date = {2026-12-22},
   url = {https://iic-jku.github.io/kpex-website},
   doi = {10.5281/zenodo.17822519},
   langid = {en-US}
 }
 </code></pre><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-köhler2026" class="csl-entry quarto-appendix-citeas" role="listitem">
-Köhler, Martin. 2026. <span>“KPEX Documentation.”</span> December 20. <a href="https://doi.org/10.5281/zenodo.17822519">https://doi.org/10.5281/zenodo.17822519</a>.
+Köhler, Martin. 2026. <span>“KPEX Documentation.”</span> December 22. <a href="https://doi.org/10.5281/zenodo.17822519">https://doi.org/10.5281/zenodo.17822519</a>.
 </div></div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
