@@ -97,6 +97,10 @@ bibliography: ../references.bib
 
 {{< pagebreak >}}
 
+{{< include _sec_field_solvers.qmd >}}
+
+{{< pagebreak >}}
+
 {{< include _sec_engine_fastercap.qmd >}}
 
 {{< pagebreak >}}

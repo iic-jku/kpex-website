@@ -151,7 +151,7 @@ The run declares its output artifacts before execution. Collection reads those n
 
 ### Palace Calibration {#sec-calibration-palace}
 
-The development backend targets `kpex` `0.14.0` and `kpex-plugin-palace` `0.4.0`. It is not included in the released `kpex` `0.13.0` calibration interface.
+The backend comes with `kpex-plugin-palace`, see @sec-field-solvers-plugins.
 
 Select `palace` with the same `solve`, `collect` and `qualify` commands. Palace builds a finite-element volume mesh; FasterCap uses boundary panels. Both retain native numerical evidence, but their exterior boundary conditions and matrix derivations differ.
 
@@ -196,6 +196,8 @@ Use `--solver-exe PATH` when the selected executable is not on `PATH`. Saved col
 | `outer_boundary` | `GROUND` fixes the exterior box at zero potential; `ZERO_NORMAL_FLUX` prevents electric flux through it |
 | `linear_solver_tolerance` | Relative stopping tolerance for the linear system |
 | `linear_solver_max_iterations` | Maximum linear-solver iterations |
+| `exterior_padding_um` | Extends the exterior box by this length on all six sides, in µm. The added space has the background permittivity |
+| `error_estimator_tolerance` | Relative tolerance of Palace's error estimate, which has no influence on the capacitances |
 
 : Palace controls. {#tbl-calibration-palace-controls tbl-colwidths="[38,62]"}
 
@@ -224,7 +226,7 @@ Generated Makefile workflows use the same typed plugin controls. Each named run 
 
 ### KQCircuits/Elmer Calibration {#sec-calibration-kqcircuits}
 
-The KQCircuits calibration backend is pending review. Its development versions target `kpex` `0.14.0` and `kpex-plugin-kqcircuits` `0.4.0`; installing the released plugin does not yet provide this runner.
+The backend comes with `kpex-plugin-kqcircuits`, see @sec-field-solvers-kqcircuits.
 
 The `kpex-plugin-kqcircuits` backend prepares a volume mesh through KQCircuits and Gmsh, then runs Elmer. Select `kqcircuits` with the usual `solve` and `collect` commands:
 
@@ -647,4 +649,4 @@ A calculable rejected candidate retains its coefficients, samples, diagnostics a
 
 The flow generates repeatable Makefile workflows, prepares four pattern families, preserves typed solver evidence, qualifies numerical refinement, and fits finite-length, rectangular-overlap, substrate, sidewall and directional-fringe models. Saved studies can be reused after empirical coefficient updates when the physical stack and the fit-specific inputs remain compatible. For `fit-fringe`, the fixed overlap value is an additional input that must agree across the saved technology snapshots; see @sec-calibration-coefficient-updates. The fit commands do not write technology tables.
 
-FasterCap provides the built-in execution backend. The development Palace backend and the pending KQCircuits/Elmer backend extend execution and collection, but their results remain subject to the same qualification gates. Further work is needed to qualify complete per-layer studies and apply reviewed coefficients with their validity range and provenance. Reference results also need independent physical checks before they justify replacing shipped process data. The following chapter explains the qualification gates and how to interpret incomplete evidence.
+FasterCap provides the built-in execution backend. The Palace and KQCircuits/Elmer backends of the plugins extend execution and collection, but their results remain subject to the same qualification gates. Further work is needed to qualify complete per-layer studies and apply reviewed coefficients with their validity range and provenance. Reference results also need independent physical checks before they justify replacing shipped process data. The following chapter explains the qualification gates and how to interpret incomplete evidence.

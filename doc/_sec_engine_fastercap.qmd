@@ -17,13 +17,29 @@ limitations under the License.
 # `KPEX/FasterCap` Engine  {#sec-kpex-fastercap}
 
 `FasterCap` is a 3D and 2D parallel capacitance field solver, inspired by `FastCap2`.
-The maintained fork is [`iic-jku/FasterCap`](https://github.com/iic-jku/FasterCap).
+The maintained fork is [`iic-jku/FasterCap`](https://github.com/iic-jku/FasterCap). `KPEX` needs its version `6.4.0` or later.
 
 Starting from an input layout (e.g. GDS file) and a process stack-up (part of the @sec-tech-def), `KPEX` creates input geometries for `FasterCap`. After running `FasterCap`, the Maxwell capacitance matrix is parsed and interpreted to obtain the parasitic capacitances.
 
-See @sec-first-steps-run-fastercap-engine to get started with a first extraction example.
+See @sec-first-steps-run-fastercap-engine to get started with a first extraction example. @sec-field-solvers describes the result files, the netlists and the limits of all field solvers.
 
 ![`KPEX/FasterCap` Engine](figures/kpex-engine-fastercap-overview.svg)
+
+## Setting Mesh and Tolerance {#sec-kpex-fastercap-options}
+
+`--fastercap` and `--field-solver fastercap` run the same solver on the same 3D model. They differ in how you set the options, and in some defaults:
+
+| `--fastercap` | Default | Options file of `--field-solver fastercap` | Default | Meaning |
+|:---|---:|:---|---:|:---|
+| `--tolerance` | 0.05 | `automatic_tolerance` | 0.05 | Refine the mesh until the matrix changes by less than this, relative to its size |
+| `--d-coeff` | 0.5 | `interaction_ratio` | 0.5 | `-d` of `FasterCap`, the direct potential interaction coefficient to mesh refinement |
+| `--delaunay-amax` | 50 | `mesh_max_area_um2` | 0 | Largest triangle of the initial mesh in µm², `0` for no limit |
+| `--delaunay-b` | 0.5 | `mesh_min_angle_deg` | 30 | Smallest angle of the initial triangles. `--delaunay-b` is twice its sine, so its default is 14.5° |
+| `--ooc` | 2 | `out_of_core_memory_ratio` | 0 | Move data to disk when memory gets short, `0` for never |
+
+: Options of `FasterCap`. {#tbl-fastercap-options tbl-colwidths="[20,9,28,9,34]"}
+
+`--jacobi` and `--mesh` have no effect any more. `kpex` warns if you use them.
 
 ## 3D Input Geometries
 
@@ -31,9 +47,9 @@ See @sec-first-steps-run-fastercap-engine to get started with a first extraction
 
 The `FasterCap` input files and their format are documented in the [PDF manual](https://github.com/iic-jku/FasterCap/tree/master/doc/pdf) [@fastfieldsolvers-fastercap-manual-chm].
 
-`KPEX` generates 3D input geometries:
+`KPEX` writes the 3D input geometries to `FasterCap_Run/cases/layout/inputs` in the run directory:
 
-- `*.lst` file: Main input file
+- `geometry.lst`: Main input file
   - defines dielectric instances
   - defines conductor instances
   - each instance refers to a `*.geo` file
@@ -42,6 +58,10 @@ The `FasterCap` input files and their format are documented in the [PDF manual](
   - Each shape has a reference point to define inside/outsides
 
 ![`FasterCap` 3D Input: File Format](figures/fastercap-input-geometry-3D-part2.svg)
+
+Both figures are of an earlier version of `KPEX`. The files have the same format now, but their names begin with `geometry` instead of `FasterCap_Input_`.
+
+To look at the geometry in 3D, see @sec-first-steps-field-solver-whitebox.
 
 ## Example: MOM Capacitor
 
@@ -67,18 +87,18 @@ The corresponding schematic representation of @fig-fastercap-maxwell-capacitance
 
 A Maxwell capacitance matrix [@Maxwell_1873] provides the relation between voltages on a set of conductors and the charges on these conductors, as described by the `FasterCap` author in the white paper [@fastfieldsolvers-maxwell-capacitance-matrix].
 
-`FasterCap` log output prints the Maxwell capacitance matrix (one for each iteration/refinement).
+The log of `FasterCap`, `FasterCap_Run/cases/layout/solver.log`, has the Maxwell capacitance matrix (one for each iteration/refinement).
 The log and its interpretation below are of an earlier version of `KPEX`, which named the substrate `VSUBS`.
 `KPEX` now names it after the substrate net of the LVS netlist, `SUB` for this MOM capacitor (@sec-first-steps-field-solver-whitebox).
 
 ![`FasterCap` Log Output: Maxwell Capacitance Matrix](figures/fastercap-maxwell-capacitance-matrix-log.svg){width=80%}
 
 - Matrix Properties:
-  - Scaling: units have to be divided by $10^{-6}$
+  - Scaling: the values have to be multiplied by $10^{-6}$ to get farads, as the geometry is in µm
   - rows and columns are the same (list of net names)
   - Row Cells:
     - off diagonals cells contains the coupling between row/col nets (times $-1$)
-    - diagonal cells contains the sum of the absolute values of all other cells in the row
+    - diagonal cells contains the sum of the absolute values of all other cells in the row, plus the capacitance to ground $C_{ii}$
   - Matrix Symmetry:
     - in theory (ideal world), the matrix would be symmetric
     - in practice it's not  

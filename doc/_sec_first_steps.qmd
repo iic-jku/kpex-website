@@ -103,7 +103,7 @@ For a complete, hand-written file that can be validated and exported without lay
 Preconditions:
 
 - `kpex` was installed, see @sec-intro-installation
-- `FasterCap` was installed, see @sec-intro-installation
+- `FasterCap` `6.4.0` or later was installed, see @sec-intro-installation
 
 ### Extracting Full Capacitor Geometry {#sec-first-steps-field-solver-whitebox}
 
@@ -131,14 +131,14 @@ kpex extract --pdk sky130A --blackbox n --fastercap --layout \
   testdata/designs/sky130A/*/cap_vpp_04p4x04p6_l1m1m2_noshield.gds.gz
 ```
 
-Within the output directory (defaults to `output`), `KPEX` creates a subdirectory `Geometries`, containing STL-files that provide a preview of the `FasterCap` input geometries.
-Use `MeshLab` (see @sec-intro-meshlab) to open and preview those files:
+To preview the 3D geometry that `FasterCap` gets, export it to STL files and open them in `MeshLab` (see @sec-intro-meshlab):
 ```bash
-ls -d output/cap_vpp_04*/Geometries/*.stl
+pex25d export output/cap_vpp_04p4x04p6_l1m1m2_noshield*/FasterCap_Run/*.scene.pb \
+  --to stl --out-dir preview
 ```
 
 ::: {.callout-tip}
-- Open the `*.stl` files in `MeshLab`
+- Open the `*.stl` files of `preview` in `MeshLab`
 - Use the eye buttons to hide and show each file/mesh
 - Use the align tool ("A" in the toolbar) to assign different colors 
 - Start by showing only on the conductors (files named `cond_*.stl`)
@@ -147,7 +147,7 @@ ls -d output/cap_vpp_04*/Geometries/*.stl
 ![](figures/meshlab-3D-mom-capacitor.jpg){fig-alt="MOM Capacitor 3D Model"}
 :::
 
-In the log file, we see the output of FasterCap including the Maxwell capacitance matrix:
+In the log file `FasterCap_Run/cases/layout/solver.log`, we see the output of FasterCap including the Maxwell capacitance matrix:
 
 ```
 Capacitance matrix is:
@@ -169,7 +169,7 @@ Cext_1_1;C1;SUB;0.01
 Cext_2_2;C0;SUB;0.17
 ```
 
-In addition, a SPICE netlist is generated.
+In addition, SPICE netlists are generated. @sec-field-solvers-results lists the files, @sec-field-solvers describes other field solvers.
 
 ## Running the `KPEX/MAGIC` engine {#sec-first-steps-run-magic-engine}
 

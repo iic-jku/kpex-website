@@ -36,7 +36,7 @@ There are three ways to select what is left out, which follow the same rule (@se
 
 By default, nothing is left out, so that a netlist doesn't change without one of these. Markers and cells are read from the layout, so that these options need `--layout`, also together with `--lvsdb`, as an LVS database only has the shapes of nets.
 
-The options work with `--2.5D`, `--fastercap` and `--fastcap` (@sec-kpex-2_5D-exclusion-field-solvers), not with `--magic`.
+The options work with `--2.5D`, `--fastercap`, `--field-solver fastercap` and `--fastcap` (@sec-kpex-2_5D-exclusion-field-solvers), not with `--magic` or other field solvers.
 
 ### What the PDKs Mark {#sec-kpex-2_5D-exclusion-pdks}
 

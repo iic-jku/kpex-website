@@ -1,0 +1,240 @@
+::: {.content-hidden}
+Copyright (C) 2026 Martin Köhler and co-authors (martin.koehler@jku.at)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+:::
+
+# Extracting with Field Solvers {#sec-field-solvers}
+
+A field solver calculates the capacitances of a layout from its 3D geometry and the dielectrics of the process (@sec-process-stack). It takes far more time and memory than `KPEX/2.5D`. Use it for a reference value: of a small cell, a critical structure or a metal capacitor.
+
+The netlist of a field solver has capacitances only, no wire resistance.
+
+## Choosing Field Solvers {#sec-field-solvers-choosing}
+
+`kpex extract --field-solver NAME` runs one of these:
+
+| `NAME` | Solver | Mesh | Outside the model | Needs |
+|:---|:---|:---|:---|:---|
+| `fastercap` | `FasterCap` | Panels on the surfaces, refined automatically | Open space | Solver |
+| `palace` | `Palace` | Fixed mesh of the volume | Box | Solver, plugin |
+| `kqcircuits` | `Elmer` | Fixed mesh of the volume | Box | Solver, plugin, `KQCircuits` |
+
+: Field solvers for layouts. {#tbl-field-solvers tbl-colwidths="[15,15,32,16,22]"}
+
+- Start with `fastercap`. It needs no plugin, and refines its mesh until the capacitance matrix changes by less than a tolerance
+- Take `palace` to check a value with another method
+- Take `kqcircuits` if you already work with `KQCircuits` and `Elmer`
+
+All of them solve the same 3D model, so two solvers that agree say nothing about the heights and permittivities of the process stack.
+
+They treat its surroundings differently. `fastercap` continues the model with open space. `palace` and `kqcircuits` end it with a box that no field leaves, so their values differ from `fastercap` also with a fine mesh.
+
+`kpex extract --fastercap` also runs `fastercap`, with command line options for its mesh (@sec-kpex-fastercap-options).
+
+## Installing Plugins {#sec-field-solvers-plugins}
+
+`fastercap` only needs `FasterCap` itself (@sec-intro-installation). For `palace`, install `Palace`, or use the `IIC-OSIC-TOOLS` image that contains it, and then the plugin:
+
+```bash
+python3 -m pip install --upgrade kpex kpex-plugin-palace
+```
+
+| Package | Version | Provides |
+|:---|:---|:---|
+| `kpex-plugin-palace` | `0.5.1` | `--field-solver palace` |
+| `kpex-plugin-kqcircuits` | `0.5.0` | `--field-solver kqcircuits` (@sec-field-solvers-kqcircuits) |
+| `kpex-plugin-gmsh` | `0.4.1` | The volume mesh for the `palace` and `elmer` plugins, installed with them |
+| `kpex-plugin-elmer` | `0.3.1` | No `--field-solver`. It writes input files for `Elmer`, which you run yourself (@sec-plugin-api-fem) |
+
+: Plugins for field solvers, with their versions for `kpex` `0.16.3`. {#tbl-field-solver-plugins tbl-colwidths="[30,13,57]"}
+
+::: {.callout-warning}
+Upgrade `kpex` and `kpex-plugin-palace` together. With `kpex` `0.16`, `kpex-plugin-palace` before `0.5.0` has no field solver any more. `pip` installs this combination without a warning.
+:::
+
+An unknown name, such as `list`, prints what is installed:
+
+```bash
+kpex extract --field-solver list
+```
+
+```
+--field-solver list: No field-solver backend for 'list'. Available field-solver
+backends: kpex-plugin-kqcircuits:kqcircuits, kpex-plugin-palace:palace,
+kpex:fastercap
+```
+
+The part after the colon is the name. `pex25d plugins` lists other plugins, those that only read or write files.
+
+### Installing `KQCircuits` {#sec-field-solvers-kqcircuits}
+
+`kqcircuits` meshes the layout with `KQCircuits` and `Gmsh`, and solves it with `Elmer`. It needs:
+
+- `KQCircuits` `4.9.20` or later, with the packages for simulations
+- The source tree of the same version of `KQCircuits`, in `KQC_ROOT_PATH`
+- `ElmerGrid` and `ElmerSolver` on the `PATH`
+
+```bash
+python3 -m pip install --upgrade kpex-plugin-kqcircuits 'kqcircuits[sim]==4.9.20'
+git clone --depth 1 --branch v4.9.20 \
+  https://github.com/iqm-finland/KQCircuits.git
+export KQC_ROOT_PATH=$PWD/KQCircuits
+```
+
+If `KQCircuits` and `Gmsh` are in another Python environment, set `KQCIRCUITS_PYTHON` to its interpreter.
+
+## Running Field Solvers {#sec-field-solvers-running}
+
+A plate of 100 µm × 100 µm in `li1` over the substrate, with `palace`:
+
+```bash
+kpex extract --pdk sky130A --field-solver palace --layout \
+  testdata/designs/sky130A/*/single_plate_100um_x_100um_li1_over_substrate.gds.gz
+```
+
+```csv
+Device;Net1;Net2;Capacitance [fF]
+Cext_0_1;sky130_gnd;PLATE;378.88
+```
+
+Arguments:
+
+- `--field-solver-exe PATH`: the solver executable. The defaults are `palace`, `ElmerSolver` and, for `fastercap`, `KPEX_FASTERCAP_EXE` or `FasterCap`
+- `--field-solver-options FILE`: mesh and tolerances (@sec-field-solvers-options)
+- `--threads N`: threads of the solver, at most `256`. The default is four per CPU core
+- `--diel`: the dielectrics of the model, all by default
+  - `--diel=-topnit,-air` leaves out these two
+  - `--diel none` leaves out all but the field oxide
+  - An unknown name lists those of the PDK
+- `--k-void`: the relative permittivity of the space that no dielectric fills, `3.9` by default
+- `--2.5D`: also runs `KPEX/2.5D`, which writes a netlist of its own to compare with
+
+### Setting Mesh and Tolerances {#sec-field-solvers-options}
+
+Without `--field-solver-options`, `palace` and `kqcircuits` use elements of 1 µm at the conductors and of at most 4 µm elsewhere. That suits large plates, but is coarse for minimum-width wires.
+
+The options are a JSON file. For `palace`:
+
+```json
+{
+  "mesh_size_edge_um": 0.5,
+  "mesh_size_max_um": 4,
+  "mesh_scale": 1,
+  "exterior_padding_um": 16,
+  "polynomial_order": 1,
+  "outer_boundary": "ZERO_NORMAL_FLUX",
+  "linear_solver_tolerance": 1e-8,
+  "linear_solver_max_iterations": 200,
+  "error_estimator_tolerance": 1e-2
+}
+```
+
+For `kqcircuits`:
+
+```json
+{
+  "mesh_size_sidewall_um": 0.5,
+  "mesh_size_max_um": 4,
+  "mesh_scale": 1,
+  "polynomial_order": 2,
+  "outer_boundary": "ZERO_NORMAL_FLUX",
+  "linear_solver_tolerance": 1e-8,
+  "linear_solver_max_iterations": 500
+}
+```
+
+For `fastercap`:
+
+```json
+{
+  "automatic_tolerance": 0.01,
+  "interaction_ratio": 0.5,
+  "mesh_min_angle_deg": 30
+}
+```
+
+```bash
+kpex extract --pdk sky130A --field-solver palace \
+  --field-solver-options palace.pb.json --layout \
+  testdata/designs/sky130A/*/single_plate_100um_x_100um_li1_over_substrate.gds.gz
+```
+
+- The settings are explained in @tbl-calibration-palace-controls for `palace`, @tbl-calibration-kqcircuits-controls for `kqcircuits` and @tbl-fastercap-options for `fastercap`
+- Write all settings that you need into the file. A missing number counts as `0`, not as its default
+- Unknown names and invalid values stop the run before LVS
+
+### Checking the Mesh {#sec-field-solvers-convergence}
+
+A single run doesn't show how much its values depend on the mesh. Refine it, with another `--out-dir` for each run, until the capacitance that you need stays the same:
+
+- `fastercap`: lower `automatic_tolerance`. It limits the change of the whole matrix, so a small coupling next to large ones can still be off by more
+- `palace`: halve `mesh_scale`, which scales both mesh sizes. Then double `exterior_padding_um`, which moves the box away from the layout
+- `kqcircuits`: halve `mesh_scale`. The distance of the box is fixed
+
+@sec-calibration-reference has an example of two solvers that agree on a coarse mesh, and both change with a finer one.
+
+## Reading Results {#sec-field-solvers-results}
+
+The run directory, `output/<layout>__<cell>` by default, has:
+
+| File | Content |
+|:---|:---|
+| `<cell>_FieldSolver_Expanded_Netlist.cir` | The SPICE netlist with all capacitances. `--out-netlist` writes it to a second file |
+| `<cell>_FieldSolver_Expanded_Netlist.csv` | The same capacitances as a table |
+| `<cell>_FieldSolver_Reduced_Netlist.cir` | A smaller netlist: one capacitor per pair of nets, no floating nets, nothing below 0.05 fF |
+| `<cell>_FieldSolver_Result_Matrix_Raw.csv` | The capacitance matrix of the solver, in farads |
+| `<cell>_FieldSolver_Result.pb` | The saved result (@sec-field-solvers-from-result) |
+| `FieldSolver_Run` | Input, log and output of the solver |
+
+: Results of a field solver. With `--fastercap`, `FasterCap` replaces `FieldSolver` in all names. {#tbl-field-solver-results tbl-colwidths="[49,51]"}
+
+If the solver fails, its log is `FieldSolver_Run/cases/layout/solver.log`.
+
+### Reading Netlists {#sec-field-solvers-netlist}
+
+- Each net is one node, whatever its length, like with `--mode CC`
+- The substrate is a node and a port, `sky130_gnd` in the example
+- `Cext_1_2` is the capacitance between two nets
+- `Cext_1_1` is the rest of the field of a net, which ends on no other net. It is connected to the substrate
+  - With `fastercap`, this is the field into open space
+  - With `palace` and `kqcircuits`, no field leaves the box, so there is none apart from rounding errors
+- Floating metal is a node of its own. The reduced netlist eliminates it without changing the capacitances that the other nets see
+- Transistors and other devices of the LVS netlist stay. Metal capacitors are replaced by their extracted capacitance, as `--blackbox n` is the default (@sec-first-steps-field-solver-device-models)
+
+## Writing Netlists Again {#sec-field-solvers-from-result}
+
+`--from-result` writes the netlists again from a saved result, without solving. This only needs the plugin, not the solver. After the example above:
+
+```bash
+CELL=single_plate_100um_x_100um_li1_over_substrate
+RUN=output/${CELL}__${CELL}
+kpex extract --pdk sky130A --field-solver palace --lvsdb $RUN/$CELL.lvsdb.gz \
+  --from-result $RUN/${CELL}_FieldSolver_Result.pb --out-dir collected
+```
+
+- Give the LVS database of the result with `--lvsdb`, and the same `--pdk`, `--corner`, `--diel` and `--k-void` as in its run
+- For a result of `--fastercap`, use `--field-solver fastercap`
+- Keep the result and `FieldSolver_Run` together, `FasterCap_Run` for `--fastercap`. If you move them, move both
+- The run fails if one of their files has changed, or if a newer plugin reads other values from them
+- `--field-solver-exe` and `--field-solver-options` are not allowed, as the result has them
+
+## Limits {#sec-field-solvers-limits}
+
+- `--mode` has no effect on a field solver: the netlist has no resistors, also with `--mode RC`
+- The netlists are SPICE only, not DSPF or VACASK
+- `--blackbox y` is an error if the netlist would keep a model of a metal capacitor (@sec-first-steps-field-solver-device-models)
+- `--cut`, `--exclude-net` and exclusion markers (@sec-kpex-2_5D-exclusion) only work with `fastercap`. `palace` and `kqcircuits` stop with an error that names `capacitance-accounting`
+- The process stack ends 8 µm beyond the geometry on each side, which is fixed
+- `kpex` limits neither the time nor the memory of the solver. Both grow quickly with the number of nets and a finer mesh, so start with a small cell and a coarse mesh
+- Each run replaces the result and `FieldSolver_Run` of the previous one. If the solver fails, both the old and the new result are missing. Use another `--out-dir` to keep them
