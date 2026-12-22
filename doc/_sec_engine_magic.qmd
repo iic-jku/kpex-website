@@ -243,3 +243,5 @@ $$
    - defined for every via layer
    - in $mΩ$ per via
    - Coefficient already includes the thickness aspect of the layer, so the formula works in 2D
+
+`KPEX/2.5D` uses the area of the drawn cuts instead of $n_x$ and $n_y$ (@sec-resistance-vias).
