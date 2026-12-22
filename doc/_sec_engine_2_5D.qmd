@@ -41,13 +41,13 @@ The engine uses those new API classes to extract parasitic capacitances:
 The engine uses those new API classes to extract parasitic resistances:
 
 - `klayout.pex` module (since KLayout `0.30.2`)
-   - `klayout.pex.RNetExtractor`: used to extract resistance networks
+   - `klayout.pex.RNetExtractor`: used to extract contacts, vias and conductors with sloping edges (see @sec-resistance-network)
    - `klayout.pex.RExtractorTech`: minimal process stack description for conductor and via layers
 
 
 ## Choosing the Level of Detail {#sec-2_5d-modes}
 
-`--mode CC` keeps each connected net equipotential. `--mode R` breaks its conductors into a resistance network. `--mode RC` places extracted capacitances on that distributed network as well, so the position of a load along a wire affects the simulated response.
+`--mode CC` keeps each connected net equipotential. `--mode R` breaks its conductors into a resistance network (@sec-resistance-extraction). `--mode RC` places extracted capacitances on that distributed network as well, so the position of a load along a wire affects the simulated response.
 
 Grounded capacitance is an explicit approximation: `--mode C` uses ideal conductors, while `--mode RC --coupling grounded` retains distributed resistance. These options, the floating-conductor treatment and standalone postprocessing are described in @sec-capacitance-coupling.
 

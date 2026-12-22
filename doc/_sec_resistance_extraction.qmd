@@ -1,0 +1,241 @@
+::: {.content-hidden}
+Copyright (C) 2024-2026 Martin Köhler and co-authors (martin.koehler@jku.at)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+:::
+
+## Extracting Resistances {#sec-resistance-extraction}
+
+With `--mode R` and `RC`, `KPEX/2.5D` replaces each net by a network of resistors `Rext_…` between its ports, contacts and device terminals. What the extraction calculates is the resistance that the whole network presents between these terminals. A single `Rext_…` need not correspond to a piece of wire.
+
+### Voltage Divider in `li1` {#sec-resistance-divider}
+
+The `sky130A` test pattern `r_wire_voltage_divider_li1` is a wire with a branch:
+
+- Wire from `A` to `B`: 10 µm long, 0.15 µm wide
+- Branch to `C`: from the middle of the wire, 0.15 µm wide
+- Layer: `li1`, with a sheet resistance of 12.8 $\Omega/\square$
+
+GDS: <https://github.com/iic-jku/kpex/blob/main/testdata/designs/sky130A/test_patterns/r_wire_voltage_divider_li1.gds.gz>
+
+![Layout of the voltage divider, rulers in µm](figures/test_patterns/r_wire_voltage_divider_li1.png){#fig-resistance-divider fig-alt="Horizontal li1 wire from pin A to pin B with a vertical branch to pin C in the middle"}
+
+```bash
+kpex extract --pdk sky130A --2.5D --mode R \
+  --layout r_wire_voltage_divider_li1.gds.gz \
+  --out-netlist divider.spice
+```
+
+```spice
+.SUBCKT r_wire_voltage_divider_li1 A B C
+Rext_1 A A|B|C 426.666666667
+Rext_2 A|B|C B 413.866666667
+Rext_3 A|B|C C 72.5333333333
+.ENDS r_wire_voltage_divider_li1
+```
+
+The node `A|B|C` is where the branch leaves the wire. Each value follows by hand from the sheet resistance $R_{\square}$, the length $L$ and the width $W = 0.15\,\mu\mathrm{m}$:
+
+| Resistor | Between | $L$ [µm] | $L/W$ | $R_{\square}\,L/W$ [$\Omega$] |
+|:---|:---|---:|---:|---:|
+| `Rext_1` | `A` ↔ branch | 5.00 | 33.33 | 426.67 |
+| `Rext_2` | branch ↔ `B` | 4.85 | 32.33 | 413.87 |
+| `Rext_3` | branch ↔ `C` | 0.85 | 5.67 | 72.53 |
+: Resistors of the voltage divider, calculated by hand {#tbl-resistance-divider tbl-colwidths="[18,28,16,16,22]"}
+
+A port is at the position of its label, not across its whole pin shape (@fig-resistance-divider). The label `A` is at one end of the wire, but `B` is 0.15 µm before the other end, so $L$ is 4.85 µm instead of 5 µm. Moving a label along a wire therefore changes the resistance to it.
+
+### Where the Values Come From {#sec-resistance-values}
+
+The resistance dataset of the technology has two kinds of values:
+
+- Sheet resistance of each conductor, in $\Omega/\square$: the resistance of a square of any size, for the film thickness of the process
+- Contact and via resistance, in $\Omega$ per cut (@sec-resistance-vias)
+
+`--corner` selects the dataset (@sec-technology-corners), and its provenance names the sources (@sec-corner-source-provenance). For the divider above, three scenarios of `sky130A` give:
+
+| `--corner` | Sheet resistance of `li1` [$\Omega/\square$] | `A` ↔ `B` [$\Omega$] |
+|:---|---:|---:|
+| `lrlc-mim-bound` | 10.5 | 689.5 |
+| `nominal` | 12.8 | 840.5 |
+| `hrhc-mim-bound` | 17.0 | 1116.3 |
+: Resistance of the same wire in three scenarios {#tbl-resistance-corners tbl-colwidths="[36,38,26]"}
+
+This spread limits how accurate a nominal extraction can be, even for a straight wire.
+
+Not every part of the layout has a resistance in the network:
+
+| Part of the layout | Resistance in the network |
+|:---|:---|
+| Metals, `li1` and polysilicon | Sheet resistance of the layer |
+| Contacts and vias | Resistance per cut |
+| Wells | Sheet resistance if the technology has one for the well, as `sky130A` and `gf180mcuD` have for the n-well, otherwise none |
+| Source and drain diffusion | None: all contacts of a terminal end on one node, and the diffusion is left to the device model |
+| Taps, deep wells and substrate | None |
+| Resistors and capacitors with `--blackbox y` | None: the device model has it (@sec-first-steps-field-solver-device-models) |
+| Metal within exclusion markers | As selected with `--exclusion-markers` (@sec-kpex-2_5D-exclusion) |
+: Parts of the layout and their resistance {#tbl-resistance-parts tbl-colwidths="[42,58]"}
+
+### From Net to Network {#sec-resistance-network}
+
+`KPEX` places nodes at the ports, contacts, vias and device terminals of a net, and where its wires branch. The wire between two nodes becomes one resistor, also around bends. A dead end carries no current and gets no resistor.
+
+The method depends on the shape of the conductor. `KPEX` selects it for each net and layer. There is no option for it:
+
+| Conductor of the net on the layer | Method |
+|:---|:---|
+| Only horizontal and vertical edges | Square counting |
+| At least one sloping edge, such as a diagonal wire or a well with cut corners | Tessellation |
+: Methods of the resistance extraction {#tbl-resistance-methods tbl-colwidths="[66,34]"}
+
+#### Square Counting {#sec-resistance-square-counting}
+
+A wire of length $L$ and width $W$ consists of $L/W$ squares in series, each with the sheet resistance. `KPEX` divides the conductor into rectangles and counts the squares of each, as if the current ran straight through it:
+
+- Branch: the wire runs straight through the junction, and the branch starts at its edge, as for `C` above
+- Right-angle bend: the corner square counts only in part, as the current takes the inner side of the corner
+- Contact pad: the squares between the contact and the wire that leaves the pad count too, also in gate polysilicon
+
+This is exact for a straight wire and an approximation at bends, junctions and pads. How `KPEX` counts there can change between versions, as it did with 0.16.3. Compare layouts only with the same version.
+
+#### Tessellation {#sec-resistance-tessellation}
+
+Counting squares along the horizontal or vertical axis would halve the resistance of a wire at 45°. For a layer with sloping edges, `KPEX` therefore covers the conductor with a mesh of triangles[^resistance-triangulation], calculates the current through the mesh and keeps only the resistances between the nodes of the net. A single sloping edge selects this for all shapes of the net on that layer.
+
+If the mesh fails, `KPEX` prints a warning with the net and the layer, and removes very narrow spikes from the shape or counts its squares instead. Check a net by hand if its warning says `counts its squares`: its resistance can be up to a factor of two too low.
+
+[^resistance-triangulation]: A Delaunay triangulation: the circle through the corners of a triangle contains no other corner of the mesh. Extra points keep the triangles from becoming too thin. See J. R. Shewchuk, [*Delaunay refinement algorithms for triangular mesh generation*](https://doi.org/10.1016/S0925-7721(01)00047-5), 2002.
+
+#### Contacts and Vias {#sec-resistance-vias}
+
+`KPEX` uses the cuts as drawn in the layout. Each cut connects the two layers at its own place, with the resistance per cut of the technology, scaled by the drawn area. For `mcon` of `sky130A`, with 9.3 $\Omega$ for a cut of 0.17 µm × 0.17 µm, this gives:
+
+| Drawn on `mcon` | Resistance of the cuts [$\Omega$] |
+|:---|---:|
+| One cut of 0.17 µm × 0.17 µm | 9.3 |
+| Array of 2 × 2 such cuts, in parallel | 2.325 |
+| One rectangle of 0.53 µm × 0.53 µm, the outline of that array | 0.957 |
+: Resistance of drawn cuts {#tbl-resistance-cuts tbl-colwidths="[66,34]"}
+
+So draw every cut of an array. One rectangle in its place counts as one large cut, with a resistance that is too low. `MAGIC` instead calculates how many cuts fit into a drawn rectangle (@sec-magic-resistance-via), here 2 × 2. The conductors between the cuts of an array add their own resistance.
+
+### Reading Node Names {#sec-resistance-nodes}
+
+The names tell what a resistor connects. An example is the net `D` of the transistor `nfet_li1`:
+
+GDS: <https://github.com/iic-jku/kpex/blob/main/testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz>
+
+```bash
+kpex extract --pdk sky130A --2.5D --mode R --blackbox y \
+  --layout nfet_li1.gds.gz \
+  --out-netlist nfet_li1.spice
+```
+
+The device and the two drain contacts in the netlist:
+
+```spice
+X$1 D.P0.nsdm G.P0.poly S.P0.nsdm sky130_gnd sky130_fd_pr__nfet_01v8 l=0.15
++ w=0.65 as=0.169 ad=0.169 ps=1.82 pd=1.82
+Rext_3 D.$0.li1 D.P0.nsdm 185
+Rext_4 D.$1.li1 D.P0.nsdm 185
+```
+
+Each contact leads from its own node on `li1` to the drain, with the 185 $\Omega$ per cut of the technology.
+
+| Name | Node |
+|:---|:---|
+| `D` | Port with the label `D`. Labels with the same text are one node |
+| `D.$0.li1` | Inner node of the net `D` on `li1`, at a contact, via or branch |
+| `D.P0.nsdm` | Terminal of a device on the net `D`, here the drain |
+| `A|B|C` | One inner node of a net with several labels, which carries the name of the net |
+| `\$3` | Net without a label |
+: Node names in the netlist {#tbl-resistance-nodes tbl-colwidths="[24,76]"}
+
+- A resistor between two layers is a contact or a via, or several of them in parallel between the same nodes
+- A resistor of exactly 0.001 $\Omega$ only ties the name of a net or of a second label to a node
+
+To see where the nodes and resistors are, open the report `<cell>_k25d_pex_report.rdb.gz` of the run directory in the marker browser of KLayout. `[R] Extraction Result` has them for each net. `[R] Extraction Layers` has the sheet resistances of the run, and its contact and via resistances for 1 µm² of cut area. A DSPF netlist has the coordinates of the nodes, under names of its own (@sec-dspf-output).
+
+### Comparing Two Extractions {#sec-resistance-comparison}
+
+Comparing netlists resistor by resistor is misleading:
+
+- The numbers of nodes and resistors change with the layout
+- The same resistance can be split at different nodes
+- In a tessellated conductor, any two nodes can have a resistor between them. It can be far larger than any wire of the net, or even negative. Only the network as a whole has a physical meaning
+
+Compare the *effective resistance* between two terminals instead: the voltage between them when 1 A flows into one and out of the other, with all other terminals open.[^resistance-effective]
+
+[^resistance-effective]: Other names are two-point resistance and, for networks seen as graphs, resistance distance. See D. J. Klein and M. Randić, [*Resistance distance*](https://doi.org/10.1007/BF01164627), 1993.
+
+#### Wire with and without Branch {#sec-resistance-comparison-example}
+
+The test pattern `r_single_wire_li1` is the wire of @sec-resistance-divider without the branch to `C`:
+
+GDS: <https://github.com/iic-jku/kpex/blob/main/testdata/designs/sky130A/test_patterns/r_single_wire_li1.gds.gz>
+
+```bash
+kpex extract --pdk sky130A --2.5D --mode R \
+  --layout r_single_wire_li1.gds.gz \
+  --out-netlist wire.spice
+```
+
+```spice
+.SUBCKT r_single_wire_li1 A B
+Rext_1 A A|B 0.001
+Rext_2 A B 840.533333333
+.ENDS r_single_wire_li1
+```
+
+No resistor of `divider.spice` appears here. `effective-resistance.spice` drives 1 A from `A` to `B` through both networks, so that the voltage in V is the resistance in $\Omega$:
+
+```spice
+* Effective resistance between A and B
+.include divider.spice
+.include wire.spice
+X1 A1 0 C1 r_wire_voltage_divider_li1
+I1 0 A1 1
+X2 A2 0 r_single_wire_li1
+I2 0 A2 1
+.control
+op
+print v(A1) v(A2)
+.endc
+.end
+```
+
+```bash
+ngspice -b effective-resistance.spice
+```
+
+```text
+v(a1) = 8.405333e+02
+v(a2) = 8.405333e+02
+```
+
+The two extractions agree: `A` ↔ `B` is 840.53 $\Omega$, with and without the branch.
+
+For the resistance to a device terminal, copy the `Rext_` lines of the net into a netlist of their own, without the device, and use the node of the terminal, such as `D.P0.nsdm`. Use the same `--corner`, the same positions of the labels and the same version of `KPEX` for both extractions.
+
+### Limits {#sec-resistance-limits}
+
+- Resistances hold for direct current. Skin effect, proximity effect and inductance are left out
+- The width is the drawn one. A sheet resistance that depends on the width or density of the wires isn't modeled
+- The resistors have no temperature coefficient, so the temperature of the simulation doesn't change them
+- Square counting neglects how the current spreads in wide plates and pads and crowds at contacts:
+  - Two contacts beside each other across a wire can become one node, without the resistance between them
+  - The same cell can get slightly different resistances in another orientation, where a contact covers a whole pad or a device terminal is a ring
+- The mesh of a tessellated conductor is finite:
+  - It gets coarser for large nets. A zigzag wire at 45°, 0.15 µm wide, comes out 0.7 % too low with 50 segments of 2.8 µm and 4 % too low with 500
+  - A port is a point in the mesh. The current spreads from it, which adds a resistance that depends on the mesh
+- The values are as good as the technology data. Agreement with a hand calculation doesn't show agreement with silicon

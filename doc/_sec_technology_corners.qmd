@@ -74,6 +74,8 @@ The four datasets answer different physical questions:
 | Device references | Independent capacitance estimates used by device checks |
 : Component datasets selected by a scenario {#tbl-corner-components tbl-colwidths="[26,74]"}
 
+How the extraction uses the resistance dataset is described in @sec-resistance-values.
+
 Layout layers, computed-layer identities, device interfaces, substrate connectivity and exclusion definitions remain shared. Selection resolves a fresh complete technology before extraction caches are constructed. Running one corner and then another does not accumulate table rows or modify a previous selection.
 
 {{< include /figures/technology-corner-selection.qmd >}}
