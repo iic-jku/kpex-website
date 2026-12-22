@@ -26,13 +26,13 @@ A label inside a child cell often names an internal net. Making every such label
 
 | Input and policy | Labels used for ports |
 |:---|:---|
-| `--gds`, `--port-labels auto`, top cell has a pin label | Top-level labels |
-| `--gds`, `--port-labels auto`, no top-level pin label | Labels across the hierarchy |
-| `--gds`, `--port-labels top` | Top-level labels, even when there are none |
+| `--layout`, `--port-labels auto`, top cell has a pin label | Top-level labels |
+| `--layout`, `--port-labels auto`, no top-level pin label | Labels across the hierarchy |
+| `--layout`, `--port-labels top` | Top-level labels, even when there are none |
 | `--lvsdb` alone, `--port-labels auto` | Hierarchical labels retained by the database |
 : Choosing the port-label policy {#tbl-netlist-port-labels tbl-colwidths="[63,37]"}
 
-`auto` is the default. `--port-labels top` needs `--gds`, including when an LVS database supplies the extracted nets. Substrate handling and top-level text-only ports remain in place. Selecting top-level labels does not remove the child geometry or the internal nets from extraction.
+`auto` is the default. `--port-labels top` needs `--layout`, including when an LVS database supplies the extracted nets. Substrate handling and top-level text-only ports remain in place. Selecting top-level labels does not remove the child geometry or the internal nets from extraction.
 
 ### Keeping Positional Calls Correct {#sec-netlist-port-order}
 
@@ -53,7 +53,7 @@ Download [ordered.spice](../data/netlists/ordered.spice), whose top declaration 
 
 ```bash
 kpex extract --pdk sky130A --2.5D --mode CC --blackbox y \
-  --gds testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
+  --layout testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
   --schematic ordered.spice --out-netlist ordered-extracted.spice
 ```
 

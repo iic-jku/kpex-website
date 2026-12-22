@@ -254,7 +254,7 @@ In `KPEX/2.5D`, a blackboxed capacitor keeps its device model in the netlist. Th
 
 For field solvers, retaining a metal-capacitor model needs intrinsic device ownership that is not yet implemented; @sec-first-steps-field-solver-device-models explains the guard and supported alternatives.
 
-`--check-device-caps` observes those otherwise suppressed contributions. It does not add them to the exported netlist. The prerequisites are `--gds`, `--2.5D`, `--blackbox y`, and `--mode CC` or `--mode RC`.
+`--check-device-caps` observes those otherwise suppressed contributions. It does not add them to the exported netlist. The prerequisites are `--layout`, `--2.5D`, `--blackbox y`, and `--mode CC` or `--mode RC`.
 
 ### Selecting the Geometry {#sec-device-capacitance-observer}
 
@@ -303,7 +303,7 @@ layouts="$KPEX_DIR/testdata/designs/ihp-sg13g2/test_patterns"
 lvsdbs="$KPEX_DIR/testdata/lvsdb/ihp-sg13g2/test_patterns"
 kpex extract --pdk ihp-sg13g2 --2.5D --mode CC \
   --blackbox y --halo 8 --scale y \
-  --gds "$layouts/$pattern.gds.gz" \
+  --layout "$layouts/$pattern.gds.gz" \
   --lvsdb "$lvsdbs/$pattern.lvsdb.gz" \
   --check-device-caps --out-dir checks-mom \
   --out-result checks-mom.json

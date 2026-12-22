@@ -34,7 +34,7 @@ There are three ways to select what is left out, which follow the same rule (@se
 | `--exclude-net NET` | a net (@sec-kpex-2_5D-exclusion-nets) | the net itself |
 : Ways to select what is left out {#tbl-exclusion-selection tbl-colwidths="[27,53,20]"}
 
-By default, nothing is left out, so that a netlist doesn't change without one of these. Markers and cells are read from the GDS, so that these options need `--gds`, also together with `--lvsdb`, as an LVS database only has the shapes of nets.
+By default, nothing is left out, so that a netlist doesn't change without one of these. Markers and cells are read from the layout, so that these options need `--layout`, also together with `--lvsdb`, as an LVS database only has the shapes of nets.
 
 The options work with `--2.5D`, `--fastercap` and `--fastcap` (@sec-kpex-2_5D-exclusion-field-solvers), not with `--magic`.
 
@@ -421,7 +421,7 @@ GDS: <https://github.com/iic-jku/kpex/blob/main/testdata/designs/ihp-sg13g2/test
 
 {{< include /figures/test_patterns/cut_coil_-_layout.qmd >}}
 
-With `kpex extract --pdk ihp-sg13g2 --gds cut_coil.gds.gz --2.5D --mode RC --cut coil=xind --cut-keep-net VDD`:
+With `kpex extract --pdk ihp-sg13g2 --layout cut_coil.gds.gz --2.5D --mode RC --cut coil=xind --cut-keep-net VDD`:
 
 ```spice
 .SUBCKT cut_coil OSCN OSCP sub! VC VCT VDD xind__CT xind__LA xind__LB
@@ -500,7 +500,7 @@ The second part of [#213](https://github.com/iic-jku/kpex/issues/213), every lab
 [#85](https://github.com/iic-jku/kpex/issues/85) extracts a block whose power grid is part of the top level:
 
 ```bash
-kpex extract --pdk ihp-sg13g2 --gds block.gds.gz --2.5D --mode RC \
+kpex extract --pdk ihp-sg13g2 --layout block.gds.gz --2.5D --mode RC \
              --exclude-net VDD --exclude-net VSS
 ```
 

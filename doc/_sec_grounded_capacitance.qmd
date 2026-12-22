@@ -41,7 +41,7 @@ For grounded capacitance with ideal interconnects:
 
 ```bash
 kpex extract --pdk sky130A --2.5D --mode C --blackbox y \
-  --gds layout.gds --out-netlist layout-c.spice
+  --layout layout.gds --out-netlist layout-c.spice
 ```
 
 For grounded coupling while retaining the distributed resistance:
@@ -49,7 +49,7 @@ For grounded coupling while retaining the distributed resistance:
 ```bash
 kpex extract --pdk sky130A --2.5D --mode RC \
   --coupling grounded --blackbox y \
-  --gds layout.gds --out-netlist layout-rc.spice
+  --layout layout.gds --out-netlist layout-rc.spice
 ```
 
 The reference is the extracted substrate net, or the substrate net the tech info names when the layout has none (e.g. `sky130_gnd`). It is not implicitly SPICE node `0`. Connect the exported reference to the intended testbench potential.
