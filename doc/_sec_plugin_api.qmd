@@ -31,10 +31,10 @@ The importer and exporter extension points are built around the PEX25D format (s
 | Entry Point Group | `klayout_pex.importers.v1` | `klayout_pex.exporters.v1` |
 | Protocol | `PEX25DImporter` | `PEX25DSceneExporter` |
 | CLI Invocation | `pex25d import --from NAME` | `pex25d export --to NAME` |
-| Built-In Plugins | `openrcx-uf` (stub) | `fastercap`, `fastcap2`, `stl` |
-| Maintained External Plugins | none yet | `elmer`, `palace`, `gmsh` (see @sec-plugin-api-fem) |
+| Built-In Plugins | `gerber`, `openrcx-uf` (stub) | `fastercap`, `fastcap2`, `stl` |
+| Maintained External Plugins | none yet | `elmer`, `palace`, `gmsh`, `kqcircuits` (see @sec-plugin-api-fem) |
 
-Field-solver backends also run their solver and collect its results, for layout extraction with `kpex extract --field-solver NAME` and for calibration with `kpex calibrate`; see @sec-plugin-api-field-solvers.
+Field-solver backends also run their solver and collect its results, for layout extraction with `kpex extract --field-solver NAME` (@sec-field-solvers) and for calibration with `kpex calibrate` (@sec-calibration-palace). @sec-plugin-api-field-solvers describes how to write one.
 
 ::: {.callout-caution}
 The plugin API `v1` is provisional: it is currently tested together with colleagues, and may still change until it is declared stable. Afterwards, breaking changes will get a new version `v2`, with their own entry point groups.
@@ -80,8 +80,6 @@ pex25d export cell.pex25d --to palace --out-dir deck \
 
 An exporter writes solver inputs. A field-solver backend also identifies the executable, declares its expected outputs, records the conductors of its native matrix and reads those outputs into typed capacitance results. The host owns process execution, cancellation, timeouts, thread settings and evidence snapshots. FasterCap is built in. @sec-calibration-palace and @sec-calibration-kqcircuits describe the Palace and KQCircuits/Elmer backends and their qualification limits.
 
-Field-solver backends are not included in the released `kpex` `0.15.0`. The development version of `kpex` has the FasterCap backend built in. The Palace example in @sec-plugin-api-field-solver-extraction needs matching development builds of `kpex` and `kpex-plugin-palace`: its release `0.4.1` registers a calibration backend, but no field-solver backend. `kpex-plugin-kqcircuits` `0.4.0` registers only its exporter.
-
 Factories implement `FieldSolverBackend` from `kpex.plugin_api.v1.field_solver` and register under `kpex.field_solvers.v1`. Calibration qualification additionally needs the methods of `CalibrationQualification` from `kpex.plugin_api.v1.calibration`. The factory must load without launching the solver or importing its mesh generator. This keeps offline `collect` and `qualify` usable when only the plugin and saved evidence are available.
 
 | Responsibility | Backend contract |
@@ -117,59 +115,25 @@ Collection reads the saved outputs without running the solver. It can run in ano
 
 #### Extracting Layouts {#sec-plugin-api-field-solver-extraction}
 
-`kpex extract --field-solver NAME` runs an installed backend on the physical scene that `--fastercap` also extracts. The netlists are written from the native matrix of the backend's primary derivation:
+`kpex extract --field-solver NAME` runs an installed backend on the physical scene that `--fastercap` also extracts. @sec-field-solvers describes it for users. For the backend, this means:
 
-```bash
-kpex extract --pdk sky130A --field-solver palace --layout \
-  testdata/designs/sky130A/test_patterns/single_plate_100um_x_100um_li1_over_substrate.gds.gz
-```
-
-```csv
-Device;Net1;Net2;Capacitance [fF]
-Cext_0_1;sky130_gnd;PLATE;378.88
-```
-
-Arguments:
-
-- `--field-solver NAME`: the backend, e.g. `fastercap` or `palace`, or `distribution:name`
-- `--field-solver-exe PATH`: the solver executable, by default the backend's, e.g. `KPEX_FASTERCAP_EXE` for `fastercap`
-- `--field-solver-options FILE`: the backend's complete control message as protobuf JSON, the same message as for `kpex calibrate solve --solver-options`
-- `--threads N`: the threads of the solver, at most `256`
-
-Outputs:
-
-- `<cell>_FieldSolver_Result.pb`: the saved result, with the native matrix, the backend's controls and the hashes of the executable, its inputs, log and outputs
-- `FieldSolver_Run`: the scene, the solver input, log and outputs, replaced by each run
-- Netlists of the engine `KPEX/FieldSolver`
-
-Limits:
-
-- One solve per layout, without a deadline: the solver runs until it finishes or `kpex` is interrupted
-- `--field-solver fastercap` uses the calibration controls of the built-in backend, not the mesh arguments of `--fastercap`, such as `--delaunay-amax`
+- `NAME` is its plain name or `distribution:name`
+- `--field-solver-options` is its complete control message as protobuf JSON, the same message as for `kpex calibrate solve --solver-options`. Without it, the backend gives its default controls
+- `--field-solver-exe` replaces its default executable
+- It gets one case per layout, without a deadline
+- The conductors of its native matrix must be conductors of the scene
+- The netlists are written from the native matrix of its primary derivation
+- The saved result has the native matrix, the controls and the hashes of the executable, its inputs, log and outputs
 
 #### Collecting Saved Results {#sec-plugin-api-field-solver-collection}
 
-`kpex extract --field-solver NAME --from-result FILE` collects a saved result again from the solver outputs that it records, and writes its netlists. It runs neither the solver nor its mesh generator, so these need not be installed, only the backend. After the example above, which ran LVS:
+`kpex extract --field-solver NAME --from-result FILE` collects a saved result again from the solver outputs that it records (@sec-field-solvers-from-result). It runs neither the solver nor its mesh generator, so these need not be installed, only the backend.
 
-```bash
-CELL=single_plate_100um_x_100um_li1_over_substrate
-RUN=output/${CELL}__${CELL}
-kpex extract --pdk sky130A --field-solver palace --lvsdb $RUN/$CELL.lvsdb.gz \
-  --from-result $RUN/${CELL}_FieldSolver_Result.pb --out-dir collected
-```
-
-The netlists in `collected` are those of the example, apart from their date.
-
-Arguments:
-
-- `--field-solver NAME`: the backend of the result
-- `--from-result FILE`: the saved result, binary protobuf or protobuf JSON
-- `--lvsdb FILE`: the LVS database that the result was extracted from. The run builds the scene from it and runs no LVS
-- The technology and the options that the scene depends on, such as `--diel`, as in the run of the result. The netlists are SPICE, and `--out-netlist` may differ
-
-Before it reads the LVS database, the run checks the hashes of the files that the result refers to, the backend, the technology, the cell and the hash of the LVS database. `--field-solver-exe` and `--field-solver-options` are refused, as the result records the executable and the controls. The run requires its scene to be the scene of the result, and the collected result to equal the saved one: the native matrix and its derivation, the conductor map, the netlist matrix and the controls. A backend that collects another result from the same evidence, e.g. after an update, fails the run. The run neither writes nor removes the result or any file of its run directory, also files that the result does not refer to, such as the checkpoint. `--out-dir`, `--out-result` and outputs in that directory fail the run before it writes any file. The recorded timeout may exceed what this platform can wait for, as the run waits for no solver.
-
-The backend's `collect_result` receives the case and the checkpoint that the result records. The case has the solver inputs, the primary input first, and declares the outputs that the execution captured, each as required.
+- The backend's `collect_result` receives the case and the checkpoint that the result records. The case has the solver inputs, the primary input first, and declares the outputs that the execution captured, each as required
+- Before it reads the LVS database, the run checks the hashes of the files that the result refers to, the backend, the technology, the cell and the hash of the LVS database
+- The scene of the run must be the scene of the result
+- The collected result must equal the saved one: the native matrix and its derivation, the conductor map, the netlist matrix and the controls. A backend that collects another result from the same evidence, e.g. after an update, fails the run
+- The run neither writes nor removes the result or any file of its run directory. Outputs in that directory fail the run before it writes any file
 
 ### Writing a Plugin {#sec-plugin-api-writing}
 
@@ -389,7 +353,7 @@ The mesh is built in these steps:
 - the elements are refined at the conductor edges, where the field concentrates
   - by default, down to the thickness of the thinnest conductor layer
 
-Elmer FEM, once its `0.3.0` release appears on PyPI:
+Elmer FEM:
 
 ```bash
 python3 -m pip install --upgrade kpex-plugin-elmer
@@ -400,7 +364,7 @@ ElmerGrid 14 2 mesh.msh -autoclean   # gmsh mesh -> Elmer mesh
 ElmerSolver case.sif                 # writes cmatrix.dat
 ```
 
-Palace, once its `0.3.0` release appears on PyPI:
+Palace, which `kpex extract --field-solver palace` also runs by itself (@sec-field-solvers-running):
 
 ```bash
 python3 -m pip install --upgrade kpex-plugin-palace
@@ -418,7 +382,7 @@ Both solvers write the capacitance matrix in mutual form:
 
 The options of the plugins (mesh sizes, element order, outer boundary condition, …) are listed in the `README` files of the repositories.
 
-The [KQCircuits plugin repository](https://github.com/iic-jku/kpex-plugin-kqcircuits) provides discovery and exporter contract tests for partner development. Invoking that exporter reports an unsupported operation with exit status `3`.
+A third plugin, [`kpex-plugin-kqcircuits`](https://github.com/iic-jku/kpex-plugin-kqcircuits), has the exporter `kqcircuits`. It writes a simulation script for `KQCircuits`, which meshes the scene itself and solves it with Elmer.
 
 ::: {.callout-note title="IIC-OSIC-TOOLS"}
 The `IIC-OSIC-TOOLS` Docker image (see @sec-intro-installation) contains Palace, Elmer FEM is not included yet. When running as `root`, call `palace -serial config.json`, as `mpirun` refuses to run as `root`.

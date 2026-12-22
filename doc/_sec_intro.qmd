@@ -95,7 +95,7 @@ A summary of important Linux shell commands is provided in [IIC-JKU Linux Cheats
   - or [follow the build instructions](https://www.klayout.de/build.html)
 
 - [`FasterCap`](https://github.com/iic-jku/FasterCap) engine:
-  - optional, required to run the `FasterCap` engine
+  - optional, required to run the `FasterCap` engine, in version `6.4.0` or later
   - either compile your own version from the [GitHub repository](https://github.com/iic-jku/FasterCap)
   - or use precompiled versions available at <https://github.com/iic-jku/FasterCap/releases>
 
@@ -141,4 +141,4 @@ For `--magic`, use `MAGIC 8.3.693` or newer for the corrected sidewall counting.
 
 For previewing generated 3D geometries, representing the input to `FasterCap`,
 we recommend installing [MeshLab](https://www.meshlab.net).
-The generated `STL`-files are located at `output/<design>/Geometries/*.stl`.
+@sec-first-steps-field-solver-whitebox shows how to export them as `STL` files.
