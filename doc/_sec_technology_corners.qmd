@@ -142,6 +142,65 @@ The catalog and datasets each have a `description`. A `TechnologyFile` reference
 :::
 ::::
 
+### Comparing Catalogs {#sec-corner-catalog-comparison}
+
+`kpex technology diff` compares two catalogs, or two scenarios, and lists every value, source, assumption and description that differs. The catalogs can come from:
+
+- The installed `kpex`: `kpex_protobuf/tech/<PDK>/catalog.pb.json` in `site-packages`[^kpex-site-packages]
+- The complete examples in @tbl-corner-catalog-examples, unpacked. They can differ from the installed version
+- `kpex calibrate export-candidate`, which writes a catalog with the fitted coefficients
+- Your own changes, in a catalog for `--tech-catalog`
+
+To compare two scenarios of one PDK, name its catalog twice:
+
+```bash
+TECH=$(python3 -c 'import kpex_protobuf as p; print(p.__path__[0])')/tech
+
+kpex technology diff \
+  $TECH/sky130A/catalog.pb.json $TECH/sky130A/catalog.pb.json \
+  --base-scenario nominal --candidate-scenario hrhc-mim-bound \
+  --report nominal-to-hrhc.pb.json
+```
+
+Each difference is a line that starts with `added`, `removed` or `changed`. Of the 269 lines with `kpex 0.16.3`, these two, wrapped here, show the sheet resistance of `li1` and the resistance of an `mcon` cut:
+
+```text
+changed datasets[kind='RESISTANCE']
+  .resistance.layers[layer_name='li1'].resistance: 12800.0 -> 17000.0 mOhm/sq
+changed datasets[kind='RESISTANCE']
+  .resistance.vias[via_name='mcon'].resistance: 9300.0 -> 23000.0 mOhm
+```
+
+The last line counts the differences by what they affect:
+
+| Count | In this example | Differences in |
+|:---|---:|:---|
+| `data` | 227 | Values that change the extraction, such as coefficients, and which datasets a scenario selects |
+| `provenance` | 39 | Sources, assumptions and history (@sec-corner-source-provenance) |
+| `description` | 3 | Descriptions only |
+: Differences between `nominal` and `hrhc-mim-bound` of `sky130A` {#tbl-corner-catalog-comparison tbl-colwidths="[20,20,60]"}
+
+To review your own values, change a copy of the installed catalog and compare it with the original:
+
+```bash
+cp -R $TECH/sky130A my-sky130A
+# Edit my-sky130A/resistance/nominal.pb.json: li1 from 12800 to 13000,
+# and set its new SHA256 in my-sky130A/catalog.pb.json
+kpex technology diff $TECH/sky130A/catalog.pb.json my-sky130A/catalog.pb.json
+```
+
+```text
+changed datasets[kind='RESISTANCE', id='nominal']
+  .resistance.layers[layer_name='li1'].resistance: 12800.0 -> 13000.0 mOhm/sq
+```
+
+Rules of the comparison:
+
+- Without scenarios, the command compares all datasets of both catalogs. Both scenario options must be given together
+- Rows are matched by their names, so their order in the file does not matter
+- `--report` writes all differences to a new `.pb.json` or `.pb` file, for scripts. An existing file is not overwritten
+- The exit status is `0` with and without differences, and `2` if the comparison is not possible, for example because a dataset does not match its SHA256 in the catalog
+
 ### Tracing Sources and Assumptions {#sec-corner-source-provenance}
 
 Each catalog and dataset has structured `provenance`:
@@ -170,7 +229,7 @@ Maintain history when reviewing a data change:
 2. Describe changed assumptions and their physical reasons
 3. Append a history entry with the change date, summary, reason and supporting source or review references
 4. Set `data_revision` to that final entry's revision, then regenerate the files and their catalog hashes
-5. Compare the numerical tables and check the affected geometries and sibling variants
+5. Compare the numerical tables with `kpex technology diff` (@sec-corner-catalog-comparison), and check the affected geometries and sibling variants
 
 Keep previous history entries and the source identities they reference unchanged. Entries are ordered from oldest to newest. Multiple revisions on one date are allowed. A build does not invent a new revision or timestamp, and revision labels are not interpreted as corner names or version ranges.
 
