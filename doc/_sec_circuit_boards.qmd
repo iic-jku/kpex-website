@@ -1,0 +1,351 @@
+::: {.content-hidden}
+Copyright (C) 2026 Martin Köhler and co-authors (martin.koehler@jku.at)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+:::
+
+## Circuit Boards: From Gerber Data to a Field Solver {#sec-circuit-boards}
+
+`kpex pex25d --layout` also reads the fabrication data of a circuit board: a directory or ZIP file with the Gerber layers and drill files that go to the board manufacturer. It turns copper, laminate, solder mask and plated holes into a `PEX25D` scene (@sec-pex25d). `pex25d export` writes that scene as input of a field solver, which calculates the capacitances between the nets.
+
+::: {.callout-note title="Boards take a separate path"}
+A board needs no PDK and no LVS, and the `KPEX/2.5D` engine does not process it. `kpex extract` rejects Gerber data.
+
+KPEX prepares the solver input. You run the solver yourself and get its capacitance matrix, not a netlist.
+:::
+
+### Masked Four-Layer Board {#sec-circuit-boards-example}
+
+The KPEX source code contains a small board to try the whole path.
+
+Board: <https://github.com/iic-jku/kpex/tree/main/examples/pcb/board>
+
+- 3 mm × 2 mm, four copper layers, solder mask on both sides
+- `SIG`: a trace on the top side, connected by a plated hole to a pad on the bottom side
+- `SENSE`: a short trace next to `SIG`
+- `GND`: a plane on the first inner layer, with a clearance around the plated hole
+- a piece of copper on the top side without a net
+- a nonplated hole
+
+#### Import
+
+Gerber data does not contain everything a field solver needs, so each import takes a settings file. These are the settings of the example, explained in @tbl-circuit-boards-settings:
+
+```json
+{
+  "stack_preset": "JLC04161H-7628",
+  "material_scenario": "fabrication",
+  "bare_board": false,
+  "plating_um": 25,
+  "air_above_um": 500,
+  "air_below_um": 500,
+  "electrical_reference": {
+    "exterior": "OPEN",
+    "net": "GND"
+  }
+}
+```
+
+From the KPEX source directory:
+
+```bash
+kpex pex25d --layout examples/pcb/board/artwork \
+  --gerber-settings examples/pcb/board/settings.pb.json \
+  --strict --out-scene board.pex25d.scene.pb
+```
+
+#### Check
+
+```bash
+pex25d validate board.pex25d.scene.pb --strict
+pex25d show board.pex25d.scene.pb \
+  --section layers --section conductors
+```
+
+`validate` finds geometry that contradicts itself. The output of `show` tells you whether the scene is your board:
+
+```text
+ELECTRICAL_REFERENCE NET GND EXTERIOR OPEN
+B.Cu  z 0 … 35000
+In2.Cu  z 245400 … 260600
+In1.Cu  z 1325600 … 1340800
+F.Cu  z 1551200 … 1586200
+barrel.L1-L2  z 1340800 … 1551200  connects In1.Cu → F.Cu
+barrel.L2-L3  z 260600 … 1325600  connects In2.Cu → In1.Cu
+barrel.L3-L4  z 35000 … 245400  connects B.Cu → In2.Cu
+
+SIG  net SIG
+SENSE  net SENSE
+unnamed-1  net FLOATING  FLOATING
+GND  net GND
+```
+
+- Compare the heights with your board stack. They are in nm, from the lower side of the bottom copper
+- `barrel` is the copper wall of the plated holes between two copper layers
+- Compare the conductors with your nets. Copper without a net name is a conductor of its own, here `unnamed-1`
+
+#### Export and Solve
+
+```bash
+pex25d export board.pex25d.scene.pb --to fastercap \
+  --out-dir board-deck --prefix board --stl
+```
+
+`board-deck` contains `board.lst` and the geometry files it refers to. With `--stl` it also contains the conductors and dielectrics as STL files, to look at the board in `MeshLab` (@sec-intro-meshlab) before solving.
+
+`FasterCap` writes a report, which a script of the example reads. Use version `6.4.0` or later, as it corrects the calculation of dielectrics:
+
+```bash
+cd board-deck
+FasterCap -b -a0.05 --report=report.json board.lst
+cd ..
+python3 -m examples.pcb.report_capacitance \
+  board.pex25d.scene.pb board-deck/report.json --net SIG
+```
+
+The script prints two tables for `SIG`, in pF:
+
+- In the first table, all other conductors are at 0 V, also the copper without a net
+- In the second table, the copper without a net carries no charge and takes the potential of its surroundings, as on the real board
+- Each coupling appears twice, once for each of the two conductors being driven. If the two values differ much, the mesh is too coarse. `--delaunay-amax` of `pex25d export` limits the area of the triangles
+
+### Settings of the Import {#sec-circuit-boards-settings}
+
+The file given with `--gerber-settings` is JSON. An unknown name is an error.
+
+| Setting | Meaning |
+|:-----------------------|:------------------------------------------------------------|
+| `electrical_reference` | What is at 0 V, always needed (@sec-circuit-boards-ground) |
+| `stack_preset`, `material_scenario`, `stack_conflicts` | Board stack (@sec-circuit-boards-stack) |
+| `plating_um` | Thickness of the copper wall in plated holes and slots, needed if there are any. The wall lies outside of the hole diameter in the drill file, which is the finished diameter |
+| `hole_free` | `true` for a board without any hole. Otherwise missing drill files are an error |
+| `bare_board` | `true` leaves out the solder mask on both sides. Otherwise the mask files of both sides are needed |
+| `air_above_um`, `air_below_um` | Air above and below the board that a `GROUNDED` box has to leave free. `OPEN` has air everywhere |
+| `file_mappings` | Roles of files that KPEX can't recognize (@sec-circuit-boards-files) |
+| `seeds` | Net names for copper without net attributes (@sec-circuit-boards-nets) |
+
+: Settings of the import. {#tbl-circuit-boards-settings tbl-colwidths="[30,70]"}
+
+### Fabrication Data {#sec-circuit-boards-files}
+
+One directory or ZIP file contains the data of one board:
+
+- all copper layers (two, four or six) and the board outline
+- all drill and slot files, plated and nonplated holes in separate files
+- the solder mask of both sides, unless `bare_board` is set
+- a Gerber job file (`.gbrjob`), if there is one
+
+Other files, such as legend and solder paste, are ignored.
+
+KPEX takes the role of a file from its `FileFunction` attribute or from the job file. Without these it looks at the file name:
+
+| Role | `FileFunction` | Recognized names |
+|:-------------------|:----------------------------|:---------------------------------------|
+| Top copper | `Copper,L1,Top` | `*.gtl`, `*-F_Cu.*` |
+| First inner copper | `Copper,L2,Inr` | `*.g1`, `*.g2l`, `*-In1_Cu.*` |
+| Second inner copper | `Copper,L3,Inr` | `*.g2`, `*.g3l`, `*-In2_Cu.*` |
+| Bottom copper of four layers | `Copper,L4,Bot` | `*.gbl`, `*-B_Cu.*` |
+| Outline | `Profile,NP` | `*.gko`, `*.gm1`, `*-Edge_Cuts.*` |
+| Solder mask | `Soldermask,Top`, `Soldermask,Bot` | `*.gts`, `*.gbs`, `*-F_Mask.*`, `*-B_Mask.*` |
+| Plated holes | `Plated,1,4,PTH` | none |
+| Nonplated holes | `NonPlated,1,4,NPTH` | none |
+
+: Roles of the files, for a board with four copper layers. {#tbl-circuit-boards-files tbl-colwidths="[27,32,41]"}
+
+- With six copper layers, the inner ones go on to `*.g4` and `*-In4_Cu.*`, the bottom copper is `Copper,L6,Bot` and plated holes are `Plated,1,6,PTH`
+- `*.g2` is the second inner layer, but `*.g2l` the second copper layer from the top, which is the first inner one
+- Holes always need a declaration, as KPEX can't tell from a file name through which layers they go
+- A solder mask file without `FilePolarity` is read as negative: it draws the openings
+
+If a name says nothing, the import stops:
+
+```text
+amp-GND.gbr: ambiguous file role, supply a FileMapping
+```
+
+Then either let the layout program write the `FileFunction` attributes, or name the roles in the settings. The paths are relative to the directory or to the root of the ZIP file:
+
+```javascript
+"file_mappings": {
+  "amp-GND.gbr":  {"file_function": "Copper,L2,Inr"},
+  "amp-PTH.drl":  {"file_function": "Plated,1,4,PTH"},
+  "amp-NPTH.drl": {"file_function": "NonPlated,1,4,NPTH"}
+}
+```
+
+### Board Stack {#sec-circuit-boards-stack}
+
+The board stack gives the thickness of each copper and laminate layer, the permittivities, and the thickness of the solder mask. KPEX contains two of them, with nominal values:
+
+| Board stack | Layers from top to bottom | Material scenarios |
+|:---------------------|:--------------------------------------------|:---------------------|
+| `jlcpcb-2layer-1.6mm` | copper 35 µm, core 1510 µm, copper 35 µm | `d887` |
+| `JLC04161H-7628` | copper 35 µm, prepreg 210.4 µm, copper 15.2 µm, core 1065 µm, copper 15.2 µm, prepreg 210.4 µm, copper 35 µm | `d887`, `fabrication` |
+
+: Bundled board stacks. {#tbl-circuit-boards-stacks tbl-colwidths="[26,49,25]"}
+
+- `d887`: relative permittivity 4.5 for all laminate, solder mask 3.8 with 10 µm
+- `fabrication`: 4.4 for prepreg, 4.6 for the core, solder mask 3.8 with 15.24 µm over copper and 30.48 µm over laminate
+
+Select the board stack with `stack_preset` and `material_scenario` in the settings, or leave out both and select it on the command line:
+
+```bash
+kpex pex25d --layout board.zip --gerber-settings settings.json \
+  --board-stack JLC04161H-7628 --board-material-scenario fabrication \
+  --strict --out-scene board.pex25d.scene.pb
+```
+
+A stack with only one material scenario needs no selection of it.
+
+#### Stack for Six Copper Layers {#sec-circuit-boards-own-stack}
+
+There is no bundled stack for six copper layers. For these, and for any other board that is not built like a bundled stack, write your own stack file and pass it with `--board-stack my-board.json`. The name must end in `.json`.
+
+Start from a copy of [`JLC04161H-7628.pb.json`](https://github.com/iic-jku/kpex/blob/main/kpex/board_stacks/JLC04161H-7628.pb.json) and change its `id`, the `layers` and the `material_scenarios`. An inner copper layer and the prepreg below it look like this:
+
+```javascript
+{"name": "Prepreg3",
+ "z_um": {"value": 35, "source_ids": ["order"]},
+ "thickness_um": {"value": 99.4, "source_ids": ["order"]},
+ "material_source_ids": ["order"],
+ "dielectric_material": "FR4"},
+{"name": "In4.Cu",
+ "z_um": {"value": 134.4, "source_ids": ["order"]},
+ "thickness_um": {"value": 15.2, "source_ids": ["order"]},
+ "material_source_ids": ["order"],
+ "copper": {"clearance_dielectric_layer": "Prepreg3"}}
+```
+
+- The list goes from the bottom to the top copper, with laminate between each two copper layers
+- `z_um` is the height of the lower side of a layer. It must be the upper side of the layer before it
+- `clearance_dielectric_layer` is the laminate that fills the gaps in an inner copper layer
+- Each scenario needs a `relative_permittivity` for each laminate layer, and `top_mask` and `bottom_mask` unless `bare_board` is set
+- `source_ids` say where a value comes from. Add your source to the list `sources` in `provenance`, with `id`, `description`, `uri` and `revision`
+
+#### Stack in the Job File
+
+A job file can contain thicknesses and permittivities as well. If they differ from the selected stack, the import stops, e.g. with `TopPrepreg thickness_um: job 110, preset 210.4`. Choose in the settings which value holds:
+
+- `"stack_conflicts": "PREFER_JOB"`: the job file
+- `"stack_conflicts": "PREFER_PRESET"`: the selected board stack
+
+### Net Names {#sec-circuit-boards-nets}
+
+The names come from the net attributes in the Gerber files, if the layout program writes them. KPEX follows the copper through the plated holes, so one named pad names the whole net.
+
+Without net attributes all copper is unnamed. Give one point on the copper of each net that matters, outside of its holes, in the coordinates of the Gerber files. Layer 1 is the top copper:
+
+```javascript
+"seeds": [
+  {"layer": 1, "x_um": 600,  "y_um": 300,  "net": "SIG"},
+  {"layer": 2, "x_um": 2000, "y_um": 1000, "net": "GND"}
+]
+```
+
+Net names can also come from an IPC-D-356A netlist as written by KiCad. `kpex pex25d` has no option for it, but `pex25d import` reads the same data and settings:
+
+```bash
+pex25d import board.zip --from gerber \
+  --supporting settings=settings.json --supporting ipc356=board.d356 \
+  --strict -o board.pex25d
+```
+
+Your own board stack is passed to this command with `--supporting stack=my-board.json`.
+
+### Ground and Surroundings {#sec-circuit-boards-ground}
+
+A field solver needs to know what is at 0 V. On a chip this is the substrate, a plane below everything. A board has no such plane: its ground is copper with an edge, holes and clearances, and the field also passes around it. `electrical_reference` therefore names two things:
+
+- `net`: the ground net of the board, e.g. `GND`. All its copper is at 0 V, in its real shape. It stays a conductor of its own in the capacitance matrix, so you can read the coupling `SIG` ↔ `GND` there
+- `exterior`: what is around the board
+  - `OPEN`: nothing. The potential goes to zero far away from the board
+  - `GROUNDED`: a closed metal box at 0 V, like a shielding case
+
+Not every exporter supports both. `gmsh` and `palace` fill the space around the board with a mesh, which has to end somewhere, so they need the box:
+
+| Exporter | Package | `OPEN` | `GROUNDED` |
+|:-------------------------|:------------------------|:------:|:------:|
+| `fastercap` | `kpex` | ✔ | ✔ |
+| `gmsh` | `kpex-plugin-gmsh` 0.4.1 | ✘ | ✔ |
+| `palace` | `kpex-plugin-palace` 0.5.1 | ✘ | ✔ |
+| `elmer` | `kpex-plugin-elmer` 0.3.1 | ✘ | ✘ |
+| `fastcap2`, `stl` | `kpex` | ✘ | ✘ |
+
+: Exporters for circuit boards. {#tbl-circuit-boards-exporters tbl-colwidths="[25,39,18,18]"}
+
+`elmer`, `fastcap2` and `stl` reject every board before they write a file:
+
+```text
+Exporter 'elmer' does not support required scene capabilities:
+dielectric-slab-footprints, dielectric-slabs, finite-reference;
+update the exporter before using this scene
+```
+
+#### Grounded Box for Palace {#sec-circuit-boards-box}
+
+Copy the settings of the example to `grounded.json` and replace `electrical_reference`:
+
+```javascript
+"electrical_reference": {
+  "exterior": "GROUNDED",
+  "net": "GND",
+  "box": {
+    "lower_left":  {"x": -1000000, "y": -1000000, "z": -1000000},
+    "upper_right": {"x":  4000000, "y":  3000000, "z":  2600000}
+  }
+}
+```
+
+- The corners are in nm. `x` and `y` are the coordinates of the Gerber files, `z` is zero at the lower side of the bottom copper
+- The box must contain the whole board with `air_above_um` and `air_below_um`
+- The walls add capacitance. Place them where your case is, or so far away that moving them further out no longer changes the values
+
+```bash
+kpex pex25d --layout examples/pcb/board/artwork \
+  --gerber-settings grounded.json \
+  --strict --out-scene grounded.pex25d.scene.pb
+
+pex25d export grounded.pex25d.scene.pb --to palace \
+  --option mesh_size_edge_um=100 --option mesh_size_max_um=500 \
+  --out-dir board-palace
+
+cd board-palace
+palace -np 4 config.json
+```
+
+Start with a coarse mesh as here, and refine it until the values no longer change. Without the two options, the mesh is as fine as the thinnest copper at the edges of the conductors: 495,984 instead of 61,658 tetrahedra, for 3 mm × 2 mm of board.
+
+@sec-plugin-api-fem explains the matrix that `palace` writes. The capacitance to the walls is on its diagonal, while `GND` has a row and column of its own. In the input for `fastercap`, the walls are the conductor `KPEX_EXTERIOR`.
+
+### Limits {#sec-circuit-boards-limits}
+
+- The result has only capacitances, no resistances and inductances
+- KPEX always imports the whole board. A large board gives a large solver input, so cut out the interesting part in the layout program
+- Not supported: panels, blind and buried vias, back-drilled holes, plated board edges, and other numbers of copper layers than two, four and six
+- Components and solder are not in the scene
+- Holes stay open. Filled, plugged or mask-covered vias are not modelled
+- Copper has vertical side walls. The solder mask lies on top of copper and laminate, but does not cover these side walls
+
+| Message | What to do |
+|:-------------------------------------|:---------------------------------------------|
+| `ambiguous file role` | Add `FileFunction` attributes or `file_mappings` |
+| `expected declared through span 1,4,PTH` | Declare the holes in `file_mappings`, e.g. as `Plated,1,4,PTH` |
+| `conflicting FileFunction values` | The file, the job file and `file_mappings` contradict each other |
+| `duplicate Copper,L2` | Two files have the same role, e.g. `*.g1` and `*.g2l` |
+| `Artwork has 6 copper layers; selected stack has 4` | Select or write a stack for this number of copper layers |
+| `select prefer-job or prefer-preset explicitly` | Set `stack_conflicts` in the settings |
+| `Finite reference net 'GND' has no identified copper` | Check the spelling of the net, or name its copper with `seeds` |
+| `Conflicting net names on one copper component` | Two nets touch, or are joined on purpose (net tie), which is not supported |
+| `Disconnected copper components bear the same expected net name` | A net consists of separate pieces, e.g. after cutting out a part of the board. Connect them, or name them differently |
+
+: Messages of the import. {#tbl-circuit-boards-messages tbl-colwidths="[48,52]"}

@@ -153,6 +153,10 @@ bibliography: ../references.bib
 
 {{< pagebreak >}}
 
+{{< include _sec_circuit_boards.qmd >}}
+
+{{< pagebreak >}}
+
 ## References
 
 {{< include _footnotes.qmd >}}
