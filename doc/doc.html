@@ -1069,7 +1069,7 @@ Table&nbsp;2: Runtime version-check policies
 </section>
 <section id="sec-first-steps-layout" class="level2" data-number="2.2">
 <h2 data-number="2.2" class="anchored" data-anchor-id="sec-first-steps-layout"><span class="header-section-number">2.2</span> Input Layout</h2>
-<p><code>--layout</code> takes the layout as GDS2 or OASIS, compressed with <code>gzip</code> or not, or in another format that <code>KLayout</code> reads. <code>KPEX</code> recognizes the format by the content of the file, not by its name.</p>
+<p><code>--layout</code> takes the layout as GDS2 or OASIS, compressed with <code>gzip</code> or not. <code>KPEX</code> recognizes both by the content of the file, not by its name. Other formats that <code>KLayout</code> reads work as well, but some need their usual suffix, for example <code>.def</code>.</p>
 <ul>
 <li>Layers are identified by the GDS layer and datatype numbers of the PDK, whatever the format</li>
 <li>Without <code>--cell</code>, the layout must have a single top cell</li>

@@ -319,7 +319,7 @@
     "href": "doc/doc.html#sec-first-steps-layout",
     "title": "KPEX Documentation",
     "section": "2.2 Input Layout",
-    "text": "2.2 Input Layout\n--layout takes the layout as GDS2 or OASIS, compressed with gzip or not, or in another format that KLayout reads. KPEX recognizes the format by the content of the file, not by its name.\n\nLayers are identified by the GDS layer and datatype numbers of the PDK, whatever the format\nWithout --cell, the layout must have a single top cell\nUp to kpex 0.15, the option was called --gds, or -g for short. Both still work, but print a warning"
+    "text": "2.2 Input Layout\n--layout takes the layout as GDS2 or OASIS, compressed with gzip or not. KPEX recognizes both by the content of the file, not by its name. Other formats that KLayout reads work as well, but some need their usual suffix, for example .def.\n\nLayers are identified by the GDS layer and datatype numbers of the PDK, whatever the format\nWithout --cell, the layout must have a single top cell\nUp to kpex 0.15, the option was called --gds, or -g for short. Both still work, but print a warning"
   },
   {
     "objectID": "doc/doc.html#sec-first-steps-field-solver-device-models",
