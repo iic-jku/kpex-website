@@ -16,7 +16,7 @@ limitations under the License.
 
 #### Selecting Source Recipes {#sec-corner-physical-recipes}
 
-The development catalogs provide `capiche-low-c` and `capiche-high-c` for `sky130A`, `gf180mcuD`, `ihp-sg13g2` and `ihp-sg13cmos5l`. These select the physical interconnect recipes from the pinned [`Capiche` sources](https://github.com/RTimothyEdwards/capiche/tree/85905e8810982bd89966cbf8b7e9d3fd1e922d42), together with the corresponding empirical C tables.
+The catalogs provide `capiche-low-c` and `capiche-high-c` for `sky130A`, `gf180mcuD`, `ihp-sg13g2` and `ihp-sg13cmos5l`. These select the physical interconnect recipes from the pinned [`Capiche` sources](https://github.com/RTimothyEdwards/capiche/tree/85905e8810982bd89966cbf8b7e9d3fd1e922d42), together with the corresponding empirical C tables.
 
 | Selected scenario | R dataset | C dataset | Physical component |
 |:---|:---|:---|:---|

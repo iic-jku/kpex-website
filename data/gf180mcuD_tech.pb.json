@@ -2320,6 +2320,19 @@
       "original_layer_name": "Contact"
     },
     {
+      "kind": "KIND_DEVICE_INTERNAL",
+      "layer_info": {
+        "description": "Contacts within the Schottky diode, whose model includes series resistance",
+        "drw_gds_pair": {
+          "datatype": 4409,
+          "layer": 33
+        },
+        "name": "contact_sc_diode_con",
+        "purpose": "PURPOSE_CONTACT"
+      },
+      "original_layer_name": "Contact"
+    },
+    {
       "kind": "KIND_REGULAR",
       "layer_info": {
         "description": "Computed layer for via1",

@@ -208,7 +208,7 @@ $$
 
 - Coefficient $R_{coeff}$ is part of the tech files (Parasitic Tables)
    - defined for every metal layer
-   - in $mΩ$ for $1\,{\mu m}^2$
+   - in $mΩ$ per square of any size, i.e. for $l = h$
    - Coefficient already includes the thickness aspect of the layer, so the formula works in 2D
 
 ### Via resistance {#sec-magic-resistance-via}

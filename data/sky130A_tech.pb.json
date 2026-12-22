@@ -2652,6 +2652,32 @@
       "process_layer_name": "licon_ptap_con"
     },
     {
+      "kind": "KIND_DEVICE_INTERNAL",
+      "layer_info": {
+        "description": "Contacts within the fixed-size BJT models",
+        "drw_gds_pair": {
+          "datatype": 4406,
+          "layer": 66
+        },
+        "name": "licon_bjt_con",
+        "purpose": "PURPOSE_CONTACT"
+      },
+      "original_layer_name": "licon1"
+    },
+    {
+      "kind": "KIND_DEVICE_INTERNAL",
+      "layer_info": {
+        "description": "Taps within the fixed-size BJT models",
+        "drw_gds_pair": {
+          "datatype": 344,
+          "layer": 65
+        },
+        "name": "tap_bjt_con",
+        "purpose": "PURPOSE_NTAP_OR_PTAP"
+      },
+      "original_layer_name": "tap"
+    },
+    {
       "kind": "KIND_REGULAR",
       "layer_info": {
         "description": "Computed layer for contact between li1 and met1",

@@ -18,10 +18,6 @@ limitations under the License.
 
 Two neighboring conductors exchange current when their voltages change differently. Keeping that coupling is necessary for crosstalk and charge sharing. A grounded approximation instead describes the load of each conductor when the others are held at the reference potential.
 
-::: {.callout-note}
-These options belong to the development version following `0.9.0`. The released `0.9.0` command line does not yet provide `--mode C`, `--coupling` or `netlist ground`.
-:::
-
 ## Choosing the Extraction Mode {#sec-coupling-modes}
 
 The analytical engine keeps coupling by default. Select grounded output explicitly:
