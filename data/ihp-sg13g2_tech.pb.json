@@ -1331,6 +1331,76 @@
           "I",
           "Bn"
         ]
+      },
+      {
+        "element": "ELEMENT_WITHOUT_MODEL",
+        "lvs_device_class_name": "res_metal1",
+        "spice_prefix": "R",
+        "terminal_names": [
+          "A",
+          "B"
+        ],
+        "value_lvs_parameter_name": "R"
+      },
+      {
+        "element": "ELEMENT_WITHOUT_MODEL",
+        "lvs_device_class_name": "res_metal2",
+        "spice_prefix": "R",
+        "terminal_names": [
+          "A",
+          "B"
+        ],
+        "value_lvs_parameter_name": "R"
+      },
+      {
+        "element": "ELEMENT_WITHOUT_MODEL",
+        "lvs_device_class_name": "res_metal3",
+        "spice_prefix": "R",
+        "terminal_names": [
+          "A",
+          "B"
+        ],
+        "value_lvs_parameter_name": "R"
+      },
+      {
+        "element": "ELEMENT_WITHOUT_MODEL",
+        "lvs_device_class_name": "res_metal4",
+        "spice_prefix": "R",
+        "terminal_names": [
+          "A",
+          "B"
+        ],
+        "value_lvs_parameter_name": "R"
+      },
+      {
+        "element": "ELEMENT_WITHOUT_MODEL",
+        "lvs_device_class_name": "res_topmetal1",
+        "spice_prefix": "R",
+        "terminal_names": [
+          "A",
+          "B"
+        ],
+        "value_lvs_parameter_name": "R"
+      },
+      {
+        "element": "ELEMENT_WITHOUT_MODEL",
+        "lvs_device_class_name": "res_metal5",
+        "spice_prefix": "R",
+        "terminal_names": [
+          "A",
+          "B"
+        ],
+        "value_lvs_parameter_name": "R"
+      },
+      {
+        "element": "ELEMENT_WITHOUT_MODEL",
+        "lvs_device_class_name": "res_topmetal2",
+        "spice_prefix": "R",
+        "terminal_names": [
+          "A",
+          "B"
+        ],
+        "value_lvs_parameter_name": "R"
       }
     ]
   },

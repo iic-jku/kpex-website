@@ -19,9 +19,9 @@ limitations under the License.
 An extraction corner selects the data used to calculate parasitics. It does not automatically select transistor models, temperature or supply voltage for the subsequent simulation. Those choices can be independent in an open PDK.
 
 ::: {.callout-note}
-Corner selection belongs to the development version following `0.9.0`. Each supported technology supplies complete `nominal`, `low` and `high` capacitance components. A custom scenario can select those components explicitly.
+Each supported technology supplies complete `nominal`, `low` and `high` capacitance components. A custom scenario can select those components explicitly.
 
-The development catalogs also provide:
+The catalogs also provide:
 
 - Isolated IHP `GatPoly` sheet-resistance sensitivities (@sec-corner-gatpoly-sheet)
 - Complete `ihp-sg13cmos5l` fixed-layout resistance sensitivities (@sec-corner-cmos5l-resistance)

@@ -39,7 +39,7 @@ Field-solver backends also run their solver and collect its results, for layout 
 ::: {.callout-caution}
 The plugin API `v1` is provisional: it is currently tested together with colleagues, and may still change until it is declared stable. Afterwards, breaking changes will get a new version `v2`, with their own entry point groups.
 
-Declare the range of `kpex` versions supported by the plugin. The renamed plugin series starts at `0.3.0` and declares `kpex>=0.12.0,<1`. Recheck compatibility when the provisional API changes.
+Declare the range of `kpex` versions supported by the plugin, for example `kpex>=0.16.3,<1`. Recheck compatibility when the provisional API changes.
 :::
 
 ### Using Plugins {#sec-plugin-api-using}
@@ -151,7 +151,7 @@ The registration in `pyproject.toml`:
 ```toml
 [project]
 name = "kpex-plugin-example"
-dependencies = ["kpex>=0.12.0,<1"]
+dependencies = ["kpex>=0.16.3,<1"]
 
 [project.entry-points."klayout_pex.exporters.v1"]
 nets = "klayout_pex_plugins.example:create_exporter"

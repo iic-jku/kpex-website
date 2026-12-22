@@ -122,7 +122,7 @@ A summary of important Linux shell commands is provided in [IIC-JKU Linux Cheats
 
 ### Checking Tool Versions {#sec-tool-version-checks}
 
-`KPEX 0.12.0` requires `KLayout 0.30.14` or newer for the Python module and for the executable when running LVS. This version preserves disconnected polygons of a device terminal. Regenerate older LVS databases for designs with these terminals to recover the complete terminal geometry.
+`KPEX` requires `KLayout 0.30.14` or newer for the Python module and for the executable when running LVS. This version preserves disconnected polygons of a device terminal. Regenerate older LVS databases for designs with these terminals to recover the complete terminal geometry.
 
 The CLI checks the Python module and the executable separately when both are used. Updating one does not update the other. An LVS-database-only extraction can use the module without the executable. The runtime table lists the version found, the required range and the recommended range.
 
