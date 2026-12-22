@@ -20,7 +20,7 @@ A testbench refers to the nodes and devices of its schematic: in `.meas` stateme
 
 ### Writing the DSPF Netlist {#sec-dspf-output}
 
-`--netlist-format dspf` writes the DSPF netlist to `--out-netlist` and, beside the SPICE netlist, into the run directory. It has the resistors and capacitors of the SPICE netlist. A simulator can also include it as a SPICE subcircuit, reading the `*|` statements as comments.
+`--netlist-format dspf` writes the DSPF netlist to `--out-netlist` and, beside the SPICE netlist, into the run directory. It has the resistors and capacitors of the SPICE netlist. A simulator can also include it as a SPICE subcircuit, reading the `*|` statements as comments. After an extraction without `--netlist-format dspf`, `--from-result` writes it from the saved result (@sec-saved-extraction-netlists).
 
 #### Transistor in DSPF {#sec-dspf-example}
 

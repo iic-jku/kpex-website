@@ -365,6 +365,6 @@ The different failure policies remain independent:
 
 : Interpret each check according to what it measures. {#tbl-check-result-actions tbl-colwidths="[25,38,37]"}
 
-`--check n` changes the structural failure policy only. It does not disable a requested device comparison or admittance check. When several checks fail, their problems are retained together in the run result.
+`--check n` changes the structural failure policy only. It does not disable a requested device comparison or admittance check. When several checks fail, their problems are retained together in the run result. To change `--check`, the reduction or the checked frequencies, write the netlist again from the saved result (@sec-saved-extraction-netlists).
 
 The examples above were verified with `klayout-pex 0.9.0` and the `KLayout` Python module `0.30.13`. The device example explicitly fixes the halo and fringe scaling. Its numbers document that run, not a calibration target or a promise that later coefficient revisions preserve them.

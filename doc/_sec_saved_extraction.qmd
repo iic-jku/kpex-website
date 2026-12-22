@@ -1,0 +1,179 @@
+::: {.content-hidden}
+Copyright (C) 2024-2026 Martin Köhler and co-authors (martin.koehler@jku.at)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+:::
+
+## Reusing Saved Extractions {#sec-saved-extraction}
+
+`KPEX/2.5D` saves the extracted resistances and capacitances before it writes a netlist. This saved result allows you to:
+
+- write netlists again in another format, or with other coupling, reduction or checks, without repeating LVS and extraction (@sec-saved-extraction-netlists)
+- prepare a layout on one machine and extract it on another (@sec-saved-extraction-prepare)
+
+`--field-solver` and `--fastercap` save a result of their own. @sec-field-solvers-from-result describes how to write netlists from it. `--magic` and `--fastcap` save none.
+
+### Keeping the Saved Files {#sec-saved-extraction-files}
+
+An extraction with `--2.5D` writes these files into its run directory, by default `output/<layout>__<cell>`:
+
+| File | Contents |
+|:---|:---|
+| `<cell>_k25d_pex_result.pb` | The saved result: resistances, capacitances and extraction options |
+| `<cell>_k25d_pex_connectivity.pb` | Nets, devices and ports from LVS |
+| `<cell>_k25d_pex_geometry.pbi` | Shapes of the nets |
+| `<cell>.lvsdb.gz` | LVS database, unless the run got one with `--lvsdb` |
+: Files of a saved result {#tbl-saved-extraction-files tbl-colwidths="[45,55]"}
+
+- Keep these files together in one directory, unchanged. The directory can be moved or renamed
+- Keep the layout, the schematic and an LVS database given with `--lvsdb` as well. They can be moved or renamed, but not changed: an unpacked `.gds.gz` is already another file
+- Another extraction of the cell with the same `--out-dir` replaces the result. To keep both, give the second one another `--out-dir`
+
+`--pex-result-format json` writes the result, the connectivity and the geometry as readable text instead, with the extension `.pb.json`. The files are several times larger, and the extraction needs more memory. Use it for small layouts, e.g. to keep a result under version control. `--from-result` reads both formats.
+
+For scripts of your own, the result is the protobuf message `kpex.result.PEXResult` and a prepared input (@sec-saved-extraction-prepare) is `kpex.request.PEXInput`, both with Python classes in the package `kpex_protobuf` that `kpex` installs.
+
+### Writing Netlists Again {#sec-saved-extraction-netlists}
+
+`--from-result` names the saved result. Repeat the inputs and the extraction options of the run that saved it, and choose the netlist options anew.
+
+#### Transistor in Another Netlist Format {#sec-saved-extraction-example}
+
+The transistor of @sec-dspf-example, with [ordered.spice](../data/netlists/ordered.spice), from the `KPEX` source directory. The extraction writes a SPICE netlist:
+
+```bash
+kpex extract --pdk sky130A --2.5D --mode RC --blackbox y \
+  --layout testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
+  --schematic ordered.spice --out-netlist nfet_li1.spice
+```
+
+GDS: <https://github.com/iic-jku/kpex/blob/main/testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz>
+
+A testbench then needs the DSPF netlist. It comes from the saved result:
+
+```bash
+kpex extract --pdk sky130A --2.5D --mode RC --blackbox y \
+  --layout testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
+  --schematic ordered.spice \
+  --from-result output/nfet_li1__nfet_li1/nfet_li1_k25d_pex_result.pb \
+  --netlist-format dspf --out-dir rewritten \
+  --out-netlist nfet_li1.dspf
+```
+
+To compare, extract the layout once more and write the DSPF netlist directly:
+
+```bash
+kpex extract --pdk sky130A --2.5D --mode RC --blackbox y \
+  --layout testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
+  --schematic ordered.spice \
+  --netlist-format dspf --out-dir direct \
+  --out-netlist direct.dspf
+cmp nfet_li1.dspf direct.dspf
+```
+
+`cmp` prints nothing, as the two files are identical. The run directories also have the SPICE netlists, which differ only in their date:
+
+```bash
+diff rewritten/nfet_li1__nfet_li1/nfet_li1_k25d_pex_netlist.spice \
+  direct/nfet_li1__nfet_li1/nfet_li1_k25d_pex_netlist.spice
+```
+
+```text
+6c6
+< ***     Date: 2026-12-22 19:14:26
+---
+> ***     Date: 2026-12-22 19:14:29
+```
+
+Without `--out-dir`, the second run replaces the netlists and `kpex_result.json` of the first one in `output`. The saved result stays.
+
+#### Options of the Second Run {#sec-saved-extraction-options}
+
+The second run needs `--2.5D` and the options that determined the saved result. Only the options for writing the netlist may differ:
+
+| Options | With `--from-result` |
+|:---|:---|
+| `--layout`, `--lvsdb`, `--schematic`, `--cell` | As in the extraction |
+| `--pdk`, `--corner`, `--tech-catalog`, `--mode`, `--blackbox`, `--halo`, `--scale`, `--diel`, `--port-labels` | As in the extraction |
+| `--exclusion-markers`, `--exclusion-marker-layer`, `--cut`, `--cut-keep-net`, `--exclude-net` | As in the extraction |
+| `--netlist-format`, `--out-netlist`, `--out-dir`, `--coupling`, `--unmapped-devices`, `--reduce`, `--reduce-tau`, `--check`, `--check-frequency` and the other options of the admittance check | Free to choose |
+| `--report-caps y`, `--check-device-caps`, `--prepare-only`, `--out-pex-input`, `--magic`, `--fastercap`, `--fastcap` | Rejected |
+: Options when writing netlists again {#tbl-saved-extraction-options tbl-colwidths="[70,30]"}
+
+An extraction option that is left out has its default, not the saved value. Without `--mode RC --blackbox y`, the second run of the example stops with exit code 1 and writes no netlist:
+
+```text
+--mode: the result was extracted with RC, this run has CC
+--blackbox: the result was extracted with y, this run has n
+```
+
+Other messages, and what to do:
+
+- `the result was extracted from another file`: the layout, schematic or LVS database has changed. Give the original file or extract again
+- `the result was extracted with the technology …`: `--pdk` or `--corner` differs, or another `KPEX` version has other technology data. Correct the options or extract again
+- `Artifact … is missing` or `has changed`: a file of @tbl-saved-extraction-files was removed or changed. Restore it or extract again
+
+The result is saved before the netlist is checked. If an extraction only fails its netlist check, look into the reported problems (@sec-extraction-checks). To accept them, write the netlist again with `--check n`.
+
+### Preparing and Extracting Separately {#sec-saved-extraction-prepare}
+
+`--prepare-only` runs LVS and saves all that the extraction needs in one file, the prepared input. It has the circuit, the shapes, the technology data and the extraction options. The extraction from it reads no layout, schematic or LVS database, and doesn't start the `KLayout` program.
+
+#### Transistor from a Prepared Input {#sec-saved-extraction-prepare-example}
+
+Prepare the transistor above:
+
+```bash
+kpex extract --pdk sky130A --2.5D --mode RC --blackbox y \
+  --layout testdata/designs/sky130A/test_patterns/nfet_li1.gds.gz \
+  --schematic ordered.spice \
+  --prepare-only --out-pex-input nfet_li1.pb --out-dir prepared
+```
+
+Copy `nfet_li1.pb` to the other machine and extract there:
+
+```bash
+kpex extract --2.5D --from-pex-input nfet_li1.pb \
+  --out-dir extracted --out-netlist extracted.spice
+```
+
+`extracted.spice` is the `nfet_li1.spice` of the direct extraction, apart from the date.
+
+To write netlists again from this result, give the prepared input in place of the layout and the options:
+
+```bash
+kpex extract --2.5D --from-pex-input nfet_li1.pb \
+  --from-result extracted/nfet_li1__nfet_li1/nfet_li1_k25d_pex_result.pb \
+  --netlist-format dspf --out-dir extracted-dspf \
+  --out-netlist extracted.dspf
+```
+
+`extracted.dspf` is identical to `nfet_li1.dspf`.
+
+#### Options and Files {#sec-saved-extraction-prepare-options}
+
+- `--out-pex-input` needs a new file, ending in `.pb`, or in `.pb.json` for readable text. Without it, `--prepare-only` writes `<cell>_k25d_pex_input.pb` into the run directory. Without `--prepare-only`, the run continues with the extraction
+- `--prepare-only` refuses an `--out-dir` that has a result of the same layout and cell, as it could replace its LVS database
+- Give the netlist options, such as `--coupling` or `--netlist-format`, with `--from-pex-input`. `--prepare-only` rejects them
+- The options of the extraction come from the prepared input. If you repeat one, it must match: `--mode CC conflicts with the saved value RC`
+- `--from-pex-input` rejects `--layout`, `--lvsdb`, `--schematic`, `--tech-catalog` and the options that exclude parts of the layout
+- `--check-device-caps` works with `--from-pex-input` if the input was prepared from `--layout` with `--blackbox y`
+- Keep the prepared input together with the result, which consists of `<cell>_k25d_pex_result.pb` alone. Preparing the same layout again gives another file, which the result rejects
+
+### Limits {#sec-saved-extraction-limits}
+
+- An extraction from a prepared input doesn't compare the netlist with the schematic (@sec-schematic-checks), not even with `--check y`. Extract from the layout or the LVS database with `--schematic` for this comparison
+- Use one `KPEX` version for all steps. The files have no stable format yet, so another version may reject them
+- A prepared input can have at most 256 MiB
+
+The examples were verified with `kpex 0.16.3` and `KLayout 0.30.14`.
